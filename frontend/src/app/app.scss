@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: #f7f8fa;
+  color: #1f2933;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1rem 1.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+
+  nav {
+    display: flex;
+    gap: 1rem;
+  }
+
+  a {
+    color: #334155;
+    text-decoration: none;
+    font-weight: 600;
+  }
+}
+
+.app-name {
+  color: #1d4ed8;
+  font-size: 1.25rem;
+}
+
+.app-content {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2rem 0;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

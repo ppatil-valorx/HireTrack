@@ -1,0 +1,91 @@
+.job-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 4%);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  h2 a,
+  footer a {
+    color: #1d4ed8;
+    text-decoration: none;
+  }
+
+  h2 a:hover,
+  footer a:hover {
+    text-decoration: underline;
+  }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    color: #64748b;
+    font-size: 0.9rem;
+  }
+}
+
+.job-card-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.company {
+  margin-top: 0.35rem !important;
+  color: #475569;
+  font-weight: 600;
+}
+
+.job-type {
+  align-self: flex-start;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.job-facts,
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-facts {
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+.job-description {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.skill-list li {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #475569;
+  font-size: 0.8rem;
+}

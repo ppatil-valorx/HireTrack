@@ -1,0 +1,74 @@
+<section class="job-details-page" aria-live="polite">
+  @let state = detailState();
+  @switch (state.status) {
+    @case ('loading') {
+      <p class="state-message" role="status">Loading job details…</p>
+    }
+    @case ('not-found') {
+      <div class="state-message">
+        <h1>Job not found</h1>
+        <p>This job may have been removed or the address may be incorrect.</p>
+        <a routerLink="/jobs">Back to job listings</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state-message error-state" role="alert">
+        <h1>Unable to load this job</h1>
+        <p>{{ state.message }}</p>
+        <button type="button" class="primary-button" (click)="retry()">Retry</button>
+        <a routerLink="/jobs">Back to job listings</a>
+      </div>
+    }
+    @case ('loaded') {
+      <article class="job-detail-card">
+        <a class="back-link" routerLink="/jobs">← Back to job listings</a>
+        <header>
+          <div>
+            <p class="company">{{ state.job.company }}</p>
+            <h1>{{ state.job.title }}</h1>
+            <p class="job-summary">
+              <ul class="skill-list">
+              {{ state.job.location }} · {{ formatJobType(state.job.type) }} ·
+              {{ state.job.experienceLevel }}
+              </ul>
+            
+          </div>
+          <p class="salary-range">{{ formatSalary(state.job) }} <span>per year</span></p>
+        </header>
+
+        <dl class="job-metadata">
+          <div>
+            <dt>Posted</dt>
+            <dd>{{ state.job.postedAt | date: 'mediumDate' }}</dd>
+          </div>
+          <div>
+            <dt>Apply by</dt>
+            <dd>{{ state.job.lastDateToApply | date: 'mediumDate' }}</dd>
+          </div>
+          @if (state.job.recruiter) {
+            <div>
+              <dt>Recruiter</dt>
+              <dd>{{ state.job.recruiter?.name }}</dd>
+            </div>
+          }
+        </dl>
+
+        <section aria-labelledby="job-description-title">
+          <h2 id="job-description-title">About the role</h2>
+          <p class="description">{{ state.job.description }}</p>
+        </section>
+
+        @if (state.job.skills.length > 0) {
+          <section aria-labelledby="job-skills-title">
+            <h2 id="job-skills-title">Skills</h2>
+            <ul class="skill-list">
+              @for (skill of state.job.skills; track skill) {
+                <li>{{ skill }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </article>
+    }
+  }
+</section>

@@ -1,0 +1,118 @@
+<section class="job-list-page" aria-labelledby="job-list-title">
+  <header class="page-heading">
+    <p class="eyebrow">HireTrack opportunities</p>
+    <h1 id="job-list-title">Find your next opportunity</h1>
+    <p>Search open roles from companies hiring now.</p>
+  </header>
+
+  <div class="search-row">
+    <label class="visually-hidden" for="job-search">Search jobs</label>
+    <input
+      id="job-search"
+      type="search"
+      autocomplete="off"
+      placeholder="Search title, company, or skill"
+      [formControl]="searchControl"
+    />
+    @if (searchControl.value) {
+      <button type="button" class="secondary-button" (click)="searchControl.setValue('')">
+        Clear search
+      </button>
+    }
+  </div>
+
+  @if (filterOptionsError()) {
+    <p class="notice-message" role="status">{{ filterOptionsError() }}</p>
+  }
+
+  <div class="listing-layout">
+    <app-job-filters
+      [filters]="listingState()"
+      [options]="filterOptions()"
+      (filtersChange)="updateFilters($event)"
+      (reset)="resetListing()"
+    />
+
+    <div class="results-column">
+      <div class="results-toolbar">
+        <p aria-live="polite">
+          @if (!isLoading() && !loadError()) {
+            {{ jobPage().meta.total }} jobs found
+          } @else if (isLoading()) {
+            Updating job results…
+          }
+        </p>
+
+        <div class="sorting-control">
+          <label for="job-sort">Sort by</label>
+          <select
+            id="job-sort"
+            #sortOption
+            [value]="listingState().sort"
+            (change)="changeSort(sortOption.value === 'salary' ? 'salary' : 'postedAt')"
+          >
+            <option value="postedAt">Newest first</option>
+            <option value="salary">Highest salary first</option>
+          </select>
+        </div>
+      </div>
+
+      @if (isLoading()) {
+        <p class="state-message" role="status">Loading jobs…</p>
+      } @else if (loadError()) {
+        <div class="state-message error-state" role="alert">
+          <p>{{ loadError() }}</p>
+          <button type="button" class="primary-button" (click)="retry()">Retry</button>
+        </div>
+      } @else if (jobPage().data.length === 0) {
+        <div class="state-message empty-state">
+          <h2>No matching jobs</h2>
+          <p>Try changing your search or clearing some filters.</p>
+          <button type="button" class="secondary-button" (click)="resetListing()">
+            Clear search and filters
+          </button>
+        </div>
+      } @else {
+        <div class="job-card-list">
+          @for (job of jobPage().data; track job.id) {
+            <app-job-card [job]="job" />
+          }
+        </div>
+
+        <nav class="pagination" aria-label="Job listing pages">
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="listingState().page <= 1 || isLoading()"
+            (click)="goToPage(listingState().page - 1)"
+          >
+            Previous
+          </button>
+          <span aria-live="polite">
+            Page {{ jobPage().meta.page }} of {{ jobPage().meta.totalPages }}
+          </span>
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="listingState().page >= jobPage().meta.totalPages || isLoading()"
+            (click)="goToPage(listingState().page + 1)"
+          >
+            Next
+          </button>
+
+          <label class="page-size-control" for="job-page-size">Per page</label>
+          <select
+            id="job-page-size"
+            #pageSize
+            [value]="listingState().limit"
+            (change)="changePageSize(+pageSize.value)"
+          >
+            @for (size of pageSizeOptions; track size) {
+              <option [value]="size">{{ size }}</option>
+            }
+          </select>
+        </nav>
+      }
+    </div>
+  </div>
+</section>

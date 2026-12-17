@@ -1,0 +1,94 @@
+.job-filters {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.filters-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.filter-field {
+  display: grid;
+  gap: 0.4rem;
+
+  label {
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  select {
+    min-height: 42px;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.4rem;
+    background: #ffffff;
+    font: inherit;
+  }
+}
+
+.salary-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 0.5rem;
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+}
+
+.salary-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+    color: #475569;
+    font-size: 0.8rem;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.45rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.4rem;
+    font: inherit;
+  }
+}
+
+.filter-error {
+  margin: 0.5rem 0 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+}

@@ -1,0 +1,93 @@
+<section class="auth-page" aria-labelledby="login-title">
+  <h1 id="login-title">Welcome back</h1>
+  <p class="auth-introduction">Sign in to continue to HireTrack.</p>
+
+  @if (backendError()) {
+    <div class="error-message" role="alert">{{ backendError() }}</div>
+  }
+
+  <form #loginForm="ngForm" (ngSubmit)="submit(loginForm)" novalidate>
+    <div class="form-field">
+      <label for="login-email">Email</label>
+      <input
+        id="login-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        email
+        [(ngModel)]="loginModel.email"
+        #email="ngModel"
+        [attr.aria-invalid]="email.invalid && email.touched"
+      />
+      @if (email.touched && email.errors?.['required']) {
+        <span class="field-error">Email is required.</span>
+      }
+      @if (email.touched && email.errors?.['email']) {
+        <span class="field-error">Enter a valid email address.</span>
+      }
+      @if (backendFieldErrors()['email']) {
+        <span class="field-error">{{ backendFieldErrors()['email'] }}</span>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="login-password">Password</label>
+      <div class="password-control">
+        <input
+          id="login-password"
+          name="password"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          required
+          [(ngModel)]="loginModel.password"
+          #password="ngModel"
+          [attr.aria-invalid]="password.invalid && password.touched"
+        />
+        <button
+          type="button"
+          class="password-toggle"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="isPasswordVisible() ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="isPasswordVisible()"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+            @if (isPasswordVisible()) {
+              <path d="m3 3 18 18" />
+            }
+          </svg>
+        </button>
+      </div>
+      @if (password.touched && password.errors?.['required']) {
+        <span class="field-error">Password is required.</span>
+      }
+      @if (backendFieldErrors()['password']) {
+        <span class="field-error">{{ backendFieldErrors()['password'] }}</span>
+      }
+    </div>
+
+    <button
+      type="submit"
+      class="primary-button"
+      [disabled]="isProcessing() || loginForm.invalid"
+    >
+      {{ isProcessing() ? 'Signing in...' : 'Login' }}
+    </button>
+  </form>
+
+  <p class="auth-navigation">
+    New to HireTrack?
+    <a routerLink="/register">Create an account</a>
+  </p>
+</section>

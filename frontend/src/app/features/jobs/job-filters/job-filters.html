@@ -1,0 +1,79 @@
+<section class="job-filters" aria-labelledby="job-filters-title">
+  <div class="filters-heading">
+    <h2 id="job-filters-title">Filters</h2>
+    <button type="button" class="text-button" (click)="reset.emit()">Reset all</button>
+  </div>
+
+  <div class="filter-field">
+    <label for="job-location">Location</label>
+    <select
+      id="job-location"
+      #location
+      [value]="filters().location"
+      (change)="setLocation(location.value)"
+    >
+      <option value="">All locations</option>
+      @for (option of options().locations; track option) {
+        <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-field">
+    <label for="job-type">Job type</label>
+    <select id="job-type" #jobType [value]="filters().type" (change)="setJobType(jobType.value)">
+      <option value="">All job types</option>
+      @for (type of options().jobTypes; track type) {
+        <option [value]="type">{{ type === 'full-time' ? 'Full-time' : type === 'part-time' ? 'Part-time' : type === 'internship' ? 'Internship' : 'Contract' }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-field">
+    <label for="experience-level">Experience level</label>
+    <select
+      id="experience-level"
+      #experienceLevel
+      [value]="filters().experienceLevel"
+      (change)="setExperienceLevel(experienceLevel.value)"
+    >
+      <option value="">All experience levels</option>
+      @for (level of options().experienceLevels; track level.value) {
+        <option [value]="level.value">{{ level.label }}</option>
+      }
+    </select>
+  </div>
+
+  <fieldset class="salary-filter">
+    <legend>Annual salary (INR)</legend>
+    <div class="salary-fields">
+      <label>
+        <span>Minimum</span>
+        <input
+          #salaryMin
+          type="number"
+          min="0"
+          max="100000000"
+          step="1"
+          [value]="filters().salaryMin ?? ''"
+          (change)="setSalaryRange(salaryMin.value, salaryMax.value)"
+        />
+      </label>
+      <label>
+        <span>Maximum</span>
+        <input
+          #salaryMax
+          type="number"
+          min="0"
+          max="100000000"
+          step="1"
+          [value]="filters().salaryMax ?? ''"
+          (change)="setSalaryRange(salaryMin.value, salaryMax.value)"
+        />
+      </label>
+    </div>
+    @if (salaryError()) {
+      <p class="filter-error" role="alert">{{ salaryError() }}</p>
+    }
+  </fieldset>
+</section>

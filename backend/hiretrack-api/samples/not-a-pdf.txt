@@ -1,0 +1,1 @@
+This is a plain text file. Uploading it as a resume should fail with 415 UNSUPPORTED_FILE_TYPE.

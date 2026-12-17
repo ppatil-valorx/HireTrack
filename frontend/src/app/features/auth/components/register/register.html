@@ -1,0 +1,165 @@
+<section class="auth-page" aria-labelledby="register-title">
+  <h1 id="register-title">Create your account</h1>
+  <p class="auth-introduction">Join HireTrack as a candidate or recruiter.</p>
+
+  @if (backendError()) {
+    <div class="error-message" role="alert">{{ backendError() }}</div>
+  }
+
+  <form #registerForm="ngForm" (ngSubmit)="submit(registerForm)" novalidate>
+    <div class="form-field">
+      <label for="register-name">Full name</label>
+      <input
+        id="register-name"
+        name="name"
+        type="text"
+        autocomplete="name"
+        required
+        minlength="2"
+        maxlength="60"
+        [(ngModel)]="registerModel.name"
+        #name="ngModel"
+
+      />
+      @if (name.touched && name.errors?.['required']) {
+        <span class="field-error">Full name is required.</span>
+      }
+      @if (name.touched && name.errors?.['minlength']) {
+        <span class="field-error">Full name must be at least 2 characters.</span>
+      }
+      @if (backendFieldErrors()['name']) {
+        <span class="field-error">{{ backendFieldErrors()['name'] }}</span>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="register-email">Email</label>
+      <input
+        id="register-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        email
+        [(ngModel)]="registerModel.email"
+        #email="ngModel"
+      />
+      @if (email.touched && email.errors?.['required']) {
+        <span class="field-error">Email is required.</span>
+      }
+      @if (email.touched && email.errors?.['email']) {
+        <span class="field-error">Enter a valid email address.</span>
+      }
+      @if (backendFieldErrors()['email']) {
+        <span class="field-error">{{ backendFieldErrors()['email'] }}</span>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="register-password">Password</label>
+      <div class="password-control">
+        <input
+          id="register-password"
+          name="password"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocomplete="new-password"
+          required
+          minlength="8"
+          pattern="^(?=.*[A-Za-z])(?=.*\d).{8,}$"
+          [(ngModel)]="registerModel.password"
+          #password="ngModel"
+        />
+        <button
+          type="button"
+          class="password-toggle"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="isPasswordVisible() ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="isPasswordVisible()"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+            @if (isPasswordVisible()) {
+              <path d="m3 3 18 18" />
+            }
+          </svg>
+        </button>
+      </div>
+      @if (password.touched && password.errors?.['required']) {
+        <span class="field-error">Password is required.</span>
+      }
+      @if (password.touched && (password.errors?.['minlength'] || password.errors?.['pattern'])) {
+        <span class="field-error">Use at least 8 characters with one letter and one number.</span>
+      }
+      @if (backendFieldErrors()['password']) {
+        <span class="field-error">{{ backendFieldErrors()['password'] }}</span>
+      }
+    </div>
+
+    <fieldset class="role-selector">
+      <legend>Account role</legend>
+      <label>
+        <input
+          type="radio"
+          name="role"
+          value="candidate"
+          [(ngModel)]="registerModel.role"
+        />
+        Candidate
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="role"
+          value="recruiter"
+          [(ngModel)]="registerModel.role"
+        />
+        Recruiter
+      </label>
+    </fieldset>
+
+    @if (registerModel.role === 'recruiter') {
+      <div class="form-field">
+        <label for="register-company">Company name</label>
+        <input
+          id="register-company"
+          name="company"
+          type="text"
+          autocomplete="organization"
+          required
+          minlength="2"
+          maxlength="80"
+          [(ngModel)]="registerModel.company"
+          #company="ngModel"
+        />
+        @if (company.touched && company.errors?.['required']) {
+          <span class="field-error">Company name is required for recruiters.</span>
+        }
+        @if (company.touched && company.errors?.['minlength']) {
+          <span class="field-error">Company name must be at least 2 characters.</span>
+        }
+        @if (backendFieldErrors()['company']) {
+          <span class="field-error">{{ backendFieldErrors()['company'] }}</span>
+        }
+      </div>
+    }
+
+    <button type="submit" class="primary-button" [disabled]="isProcessing() || registerForm.invalid">
+      {{ isProcessing() ? 'Creating account...' : 'Register' }}
+    </button>
+  </form>
+
+  <p class="auth-navigation">
+    Already have an account?
+    <a routerLink="/login">Login</a>
+  </p>
+</section>
