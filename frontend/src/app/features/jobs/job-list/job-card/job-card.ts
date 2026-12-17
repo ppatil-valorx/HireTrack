@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { JobSummary, JobType } from '../job.models';
+import { JobSummary, JobType } from '../../job.models';
 
 const JOB_TYPE_LABELS: Record<JobType, string> = {
   'full-time': 'Full-time',

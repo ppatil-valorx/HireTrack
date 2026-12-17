@@ -6,7 +6,7 @@ import {
   JobFilterOptions,
   JobFilterState,
   JobType,
-} from '../job.models';
+} from '../../job.models';
 
 function isJobType(value: string): value is JobType {
   return (JOB_TYPES as readonly string[]).includes(value);

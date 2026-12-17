@@ -20,8 +20,8 @@ import {
   withLatestFrom,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { JobCard } from '../job-card/job-card';
-import { JobFilters } from '../job-filters/job-filters';
+import { JobCard } from './job-card/job-card';
+import { JobFilters } from './job-filters/job-filters';
 import { JobService } from '../job.service';
 import {
   EXPERIENCE_LEVELS,
@@ -134,7 +134,7 @@ export class JobList implements OnInit {
   readonly listingState = toSignal(this.listingState$, {
     initialValue: parseListingState(this.route.snapshot.queryParamMap),
   });
-  
+
   readonly searchControl = new FormControl(this.listingState().searchQuery, {
     nonNullable: true,
   });

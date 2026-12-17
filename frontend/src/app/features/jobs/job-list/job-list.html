@@ -104,11 +104,12 @@
           <select
             id="job-page-size"
             #pageSize
-            [value]="listingState().limit"
             (change)="changePageSize(+pageSize.value)"
           >
             @for (size of pageSizeOptions; track size) {
-              <option [value]="size">{{ size }}</option>
+              <option [value]="size" [selected]="size === listingState().limit">
+                {{ size }}
+              </option>
             }
           </select>
         </nav>
