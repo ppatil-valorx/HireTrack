@@ -1,0 +1,427 @@
+<section class="candidate-profile-page" aria-labelledby="profile-title">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Candidate workspace</p>
+      <h1 id="profile-title">Your profile</h1>
+      <p>Keep your experience and details up to date to stand out to employers.</p>
+    </div>
+    @if (returnToApplicationUrl) {
+      <a class="secondary-button" [routerLink]="returnToApplicationUrl">
+        Continue your application
+      </a>
+    }
+  </header>
+
+  @if (profileStatus() === 'loading') {
+    <p class="state-message" role="status">Loading your profile…</p>
+  } @else if (profileStatus() === 'error') {
+    <div class="state-message error-state" role="alert">
+      <p>{{ profileError() }}</p>
+      <button type="button" class="primary-button" (click)="loadProfile()">Retry</button>
+    </div>
+  } @else if (profileService.profile(); as profile) {
+    @if (profileError()) {
+      <p class="error-message" role="status">{{ profileError() }}</p>
+    }
+
+    <section class="completeness-card" aria-labelledby="completeness-title">
+      <div class="completeness-heading">
+        <div>
+          <p class="eyebrow">Profile strength</p>
+          <h2 id="completeness-title">Profile completeness: {{ profile.completeness.percent }}%</h2>
+        </div>
+        <span class="completeness-value">{{ profile.completeness.percent }}%</span>
+      </div>
+      <div
+        class="progress-track"
+        role="progressbar"
+        aria-label="Profile completeness"
+        [attr.aria-valuenow]="profile.completeness.percent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <span class="progress-fill" [style.width.%]="profile.completeness.percent"></span>
+      </div>
+      <ul class="completion-sections" aria-label="Profile sections">
+        @for (section of profile.completeness.sections; track section.key) {
+          <li [class.is-complete]="section.done">
+            <span aria-hidden="true">{{ section.done ? '✓' : '○' }}</span>
+            {{ section.label }}
+          </li>
+        }
+      </ul>
+      @if (profile.completeness.missing.length > 0) {
+        <div class="missing-items">
+          <h3>To improve your profile</h3>
+          <ul>
+            @for (item of profile.completeness.missing; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    @if (saveError()) {
+      <p class="error-message" role="alert">{{ saveError() }}</p>
+    }
+
+    <form class="profile-form" (submit)="$event.preventDefault(); saveProfile()">
+      <section class="profile-section" aria-labelledby="personal-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="personal-title">Personal details</h2>
+            <p>Your name and contact details help recruiters get in touch.</p>
+          </div>
+        </div>
+
+        <div class="form-grid" [formGroup]="personalForm">
+          <div class="form-field">
+            <label for="profile-name">Full name</label>
+            <input id="profile-name" type="text" formControlName="name" autocomplete="name" />
+            @if (personalForm.controls.name.invalid && (personalForm.controls.name.touched || saveAttempted())) {
+              <small class="field-error" id="profile-name-error">Enter a name between 2 and 60 characters.</small>
+            }
+          </div>
+          <div class="form-field">
+            <label for="profile-email">Email</label>
+            <input id="profile-email" type="email" [value]="profile.email" readonly />
+          </div>
+          <div class="form-field">
+            <label for="profile-phone">Phone</label>
+            <input
+              id="profile-phone"
+              type="tel"
+              formControlName="phone"
+              inputmode="numeric"
+              autocomplete="tel"
+              maxlength="10"
+              aria-describedby="profile-phone-help"
+            />
+            <small id="profile-phone-help">Enter exactly 10 digits.</small>
+            @if (personalForm.controls.phone.invalid && (personalForm.controls.phone.touched || saveAttempted())) {
+              <small class="field-error" id="profile-phone-error">Phone must contain exactly 10 digits.</small>
+            }
+          </div>
+          <div class="form-field">
+            <label for="profile-location">Location</label>
+            <input id="profile-location" type="text" formControlName="location" autocomplete="address-level2" />
+            @if (personalForm.controls.location.invalid && (personalForm.controls.location.touched || saveAttempted())) {
+              <small class="field-error">Location must be 60 characters or fewer.</small>
+            }
+          </div>
+          <div class="form-field full-width">
+            <label for="profile-headline">Professional headline</label>
+            <textarea id="profile-headline" rows="3" formControlName="headline" maxlength="120"></textarea>
+            @if (personalForm.controls.headline.invalid && (personalForm.controls.headline.touched || saveAttempted())) {
+              <small class="field-error">Headline must be 120 characters or fewer.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="profile-section" aria-labelledby="skills-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="skills-title">Skills</h2>
+            <p>Add the skills you want employers to find.</p>
+          </div>
+        </div>
+        <div class="skill-entry">
+          <label class="visually-hidden" for="skill-draft">Add a skill</label>
+          <input
+            id="skill-draft"
+            type="text"
+            [value]="skillDraft()"
+            maxlength="40"
+            (input)="updateSkillDraft($event)"
+            (keydown.enter)="$event.preventDefault(); addSkill()"
+          />
+          <button type="button" class="secondary-button" (click)="addSkill()">Add skill</button>
+        </div>
+        @if (skillError()) {
+          <p class="field-error" role="alert">{{ skillError() }}</p>
+        }
+        @if (skills().length > 0) {
+          <ul class="skill-tags" aria-label="Your skills">
+            @for (skill of skills(); track skill) {
+              <li>
+                <span>{{ skill }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Remove ' + skill"
+                  (click)="removeSkill(skill)"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted-copy">No skills added yet.</p>
+        }
+      </section>
+
+      <section class="profile-section" aria-labelledby="experience-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="experience-title">Work experience</h2>
+            <p>Add your current and previous roles.</p>
+          </div>
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="experienceEntries.length >= 20"
+            (click)="addExperience()"
+          >
+            Add experience
+          </button>
+        </div>
+
+        @if (experienceEntries.length === 0) {
+          <p class="muted-copy">No work experience added yet.</p>
+        }
+        <div class="entry-list">
+          @for (entry of experienceEntries.controls; track $index; let index = $index) {
+            <fieldset class="entry-card" [formGroup]="entry">
+              <legend>Experience {{ index + 1 }}</legend>
+              <button
+                type="button"
+                class="text-button remove-button"
+                [attr.aria-label]="'Remove experience ' + (index + 1)"
+                (click)="removeExperience(index)"
+              >
+                Remove
+              </button>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label [for]="'experience-company-' + index">Company</label>
+                  <input [id]="'experience-company-' + index" type="text" formControlName="company" maxlength="80" />
+                  @if (entry.controls.company.invalid && (entry.controls.company.touched || saveAttempted())) {
+                    <small class="field-error">Company is required (80 characters maximum).</small>
+                  }
+                </div>
+                <div class="form-field">
+                  <label [for]="'experience-title-' + index">Job title</label>
+                  <input [id]="'experience-title-' + index" type="text" formControlName="title" maxlength="80" />
+                  @if (entry.controls.title.invalid && (entry.controls.title.touched || saveAttempted())) {
+                    <small class="field-error">Job title is required (80 characters maximum).</small>
+                  }
+                </div>
+                <div class="form-field">
+                  <label [for]="'experience-start-' + index">Start date</label>
+                  <input [id]="'experience-start-' + index" type="date" formControlName="startDate" [max]="currentDate" />
+                  @if (entry.hasError('startDateRequired') && (entry.touched || saveAttempted())) {
+                    <small class="field-error">Start date is required.</small>
+                  } @else if (entry.hasError('startDateInFuture')) {
+                    <small class="field-error">Start date cannot be in the future.</small>
+                  }
+                </div>
+                @if (!entry.controls.current.value) {
+                  <div class="form-field">
+                    <label [for]="'experience-end-' + index">End date</label>
+                    <input [id]="'experience-end-' + index" type="date" formControlName="endDate" [max]="currentDate" />
+                    @if (entry.hasError('endDateRequired') && (entry.touched || saveAttempted())) {
+                      <small class="field-error">End date is required unless you currently work here.</small>
+                    } @else if (entry.hasError('endDateInFuture')) {
+                      <small class="field-error">End date cannot be in the future.</small>
+                    } @else if (entry.hasError('endDateBeforeStartDate')) {
+                      <small class="field-error">End date cannot be before the start date.</small>
+                    }
+                  </div>
+                }
+                <label class="checkbox-field full-width">
+                  <input
+                    #currentEmployment
+                    type="checkbox"
+                    formControlName="current"
+                    (change)="setCurrentEmployment(index, currentEmployment.checked)"
+                  />
+                  I currently work here
+                </label>
+                <div class="form-field full-width">
+                  <label [for]="'experience-description-' + index">Description</label>
+                  <textarea
+                    [id]="'experience-description-' + index"
+                    rows="3"
+                    formControlName="description"
+                    maxlength="1000"
+                  ></textarea>
+                  @if (entry.controls.description.invalid) {
+                    <small class="field-error">Description must be 1,000 characters or fewer.</small>
+                  }
+                </div>
+              </div>
+            </fieldset>
+          }
+        </div>
+      </section>
+
+      <section class="profile-section" aria-labelledby="education-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="education-title">Education</h2>
+            <p>Add your academic background.</p>
+          </div>
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="educationEntries.length >= 10"
+            (click)="addEducation()"
+          >
+            Add education
+          </button>
+        </div>
+
+        @if (educationEntries.length === 0) {
+          <p class="muted-copy">No education added yet.</p>
+        }
+        <div class="entry-list">
+          @for (entry of educationEntries.controls; track $index; let index = $index) {
+            <fieldset class="entry-card" [formGroup]="entry">
+              <legend>Education {{ index + 1 }}</legend>
+              <button
+                type="button"
+                class="text-button remove-button"
+                [attr.aria-label]="'Remove education ' + (index + 1)"
+                (click)="removeEducation(index)"
+              >
+                Remove
+              </button>
+              <div class="form-grid">
+                <div class="form-field">
+                  <label [for]="'education-institute-' + index">Institute</label>
+                  <input [id]="'education-institute-' + index" type="text" formControlName="institute" maxlength="100" />
+                  @if (entry.controls.institute.invalid && (entry.controls.institute.touched || saveAttempted())) {
+                    <small class="field-error">Institute is required (100 characters maximum).</small>
+                  }
+                </div>
+                <div class="form-field">
+                  <label [for]="'education-degree-' + index">Degree</label>
+                  <input [id]="'education-degree-' + index" type="text" formControlName="degree" maxlength="80" />
+                  @if (entry.controls.degree.invalid && (entry.controls.degree.touched || saveAttempted())) {
+                    <small class="field-error">Degree is required (80 characters maximum).</small>
+                  }
+                </div>
+                <div class="form-field">
+                  <label [for]="'education-field-' + index">Field of study</label>
+                  <input [id]="'education-field-' + index" type="text" formControlName="fieldOfStudy" maxlength="80" />
+                </div>
+                <div class="form-field">
+                  <label [for]="'education-grade-' + index">Grade</label>
+                  <input [id]="'education-grade-' + index" type="text" formControlName="grade" maxlength="20" />
+                </div>
+                <div class="form-field">
+                  <label [for]="'education-start-' + index">Start year</label>
+                  <input [id]="'education-start-' + index" type="number" formControlName="startYear" min="1950" [max]="currentYear" />
+                  @if (entry.controls.startYear.invalid && (entry.controls.startYear.touched || saveAttempted())) {
+                    <small class="field-error">Enter a year from 1950 through {{ currentYear }}.</small>
+                  }
+                </div>
+                <div class="form-field">
+                  <label [for]="'education-end-' + index">End year</label>
+                  <input [id]="'education-end-' + index" type="number" formControlName="endYear" min="1950" [max]="currentYear + 6" />
+                  @if (entry.controls.endYear.invalid && (entry.controls.endYear.touched || saveAttempted())) {
+                    <small class="field-error">Enter a year from 1950 through {{ currentYear + 6 }}.</small>
+                  } @else if (entry.hasError('endYearBeforeStart') && (entry.touched || saveAttempted())) {
+                    <small class="field-error">End year cannot be before the start year.</small>
+                  }
+                </div>
+              </div>
+            </fieldset>
+          }
+        </div>
+      </section>
+
+      <section class="profile-section" aria-labelledby="resume-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="resume-title">Resume</h2>
+            <p>Upload a PDF resume (maximum 2 MB). You can keep up to five resumes.</p>
+          </div>
+        </div>
+
+        <div class="resume-upload">
+          <label for="resume-file">Choose a PDF resume</label>
+          <input id="resume-file" type="file" accept=".pdf,application/pdf" (change)="onResumeFileSelected($event)" />
+          @if (selectedResumeFile(); as selectedFile) {
+            <p>{{ selectedFile.name }} · {{ formatFileSize(selectedFile.size) }}</p>
+          }
+          <button
+            type="button"
+            class="secondary-button"
+            [disabled]="!selectedResumeFile() || isUploadingResume()"
+            (click)="uploadResume()"
+          >
+            {{ isUploadingResume() ? 'Uploading…' : 'Upload resume' }}
+          </button>
+        </div>
+
+        @if (resumeError()) {
+          <p class="field-error" role="alert">{{ resumeError() }}</p>
+        }
+
+        @if (profile.resumes.length > 0) {
+          <ul class="resume-list" aria-label="Uploaded resumes">
+            @for (resume of profile.resumes; track resume.id) {
+              <li>
+                <div>
+                  <a [href]="profileService.getResumeUrl(resume)" target="_blank" rel="noopener">{{ resume.fileName }}</a>
+                  <span>{{ formatFileSize(resume.size) }} · Uploaded {{ resume.uploadedAt | date: 'mediumDate' }}</span>
+                </div>
+                @if (resumeToDelete() === resume.id) {
+                  <div class="resume-confirmation" role="group" [attr.aria-label]="'Confirm deleting ' + resume.fileName">
+                    <span>Delete this resume?</span>
+                    <button type="button" class="text-button" (click)="deleteResume(resume.id)" [disabled]="isDeletingResume()">
+                      {{ isDeletingResume() ? 'Deleting…' : 'Delete' }}
+                    </button>
+                    <button type="button" class="text-button" (click)="cancelResumeDeletion()">Keep</button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="'Delete ' + resume.fileName"
+                    (click)="requestResumeDeletion(resume.id)"
+                  >
+                    Delete
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted-copy">No resumes uploaded yet.</p>
+        }
+      </section>
+
+      <footer class="save-footer">
+        @if (hasPendingChanges()) {
+          <p role="status">You have unsaved profile changes or a selected resume.</p>
+        }
+        <button type="submit" class="primary-button" [disabled]="isSaving()">
+          {{ isSaving() ? 'Saving…' : 'Save profile changes' }}
+        </button>
+      </footer>
+    </form>
+  }
+</section>
+
+@if (showUnsavedChangesDialog()) {
+  <div class="dialog-backdrop">
+    <section
+      class="unsaved-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="unsaved-dialog-title"
+      aria-describedby="unsaved-dialog-description"
+    >
+      <h2 id="unsaved-dialog-title">Leave without saving?</h2>
+      <p id="unsaved-dialog-description">Your profile changes will be lost if you leave this page now.</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" (click)="resolveUnsavedNavigation(false)">Stay on this page</button>
+        <button type="button" class="danger-button" (click)="resolveUnsavedNavigation(true)">Leave without saving</button>
+      </div>
+    </section>
+  </div>
+}

@@ -1,0 +1,50 @@
+.status-page {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: clamp(2rem, 8vw, 5rem) 1.5rem;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+
+  h1,
+  p {
+    margin: 0;
+  }
+
+  h1 {
+    color: #1f2933;
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+  }
+
+  > p:not(.status-code) {
+    color: #526170;
+  }
+}
+
+.status-code {
+  color: #b45309;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1rem;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+  background: #2563eb;
+  border-radius: 0.5rem;
+
+  &:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+  }
+}

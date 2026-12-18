@@ -9,7 +9,7 @@
 
   <ul class="job-facts" aria-label="Job details">
     <li>{{ job().location }}</li>
-    <li>{{ getExperienceLabel($any(job().experienceLevel)) }}</li>
+    <li>{{ getExperienceLabel(job().experienceLevel) }}</li>
     <li>{{ salaryRange() }}</li>
   </ul>
 
@@ -29,4 +29,18 @@
       View details
     </a>
   </footer>
+  @if (canShowApplyAction() && job().status === 'open') {
+    <div class="application-action">
+      @if (hasApplied()) {
+        <span class="applied-label">Already applied</span>
+        <a
+          [routerLink]="applicationId() ? ['/candidate/applications', applicationId()] : ['/candidate/applications']"
+        >
+          View application
+        </a>
+      } @else {
+        <button type="button" class="apply-button" (click)="applyForJob()">Apply now</button>
+      }
+    </div>
+  }
 </article>

@@ -1,0 +1,250 @@
+.application-details-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+  color: #1f2937;
+}
+
+.back-link {
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.application-card,
+.state-card {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.1rem, 4vw, 2rem);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.application-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.application-heading h1,
+.application-heading p {
+  margin: 0;
+}
+
+.application-heading h1 {
+  margin-top: 0.3rem;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+}
+
+.company {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.stage-badge {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.75rem;
+  color: #1e40af;
+  background: #eff6ff;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.stage-badge--hired {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.stage-badge--rejected,
+.stage-badge--withdrawn {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.stage-badge--interview {
+  color: #7e22ce;
+  background: #f3e8ff;
+}
+
+.stage-badge--offer {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.application-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+  padding-block: 1rem;
+  border-block: 1px solid #e2e8f0;
+}
+
+.application-meta div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.application-meta dt {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.application-meta dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.application-card h2 {
+  margin: 0 0 0.8rem;
+  font-size: 1.1rem;
+}
+
+.stage-progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-progress li {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  color: #64748b;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.stage-marker {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: #64748b;
+  background: #e2e8f0;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.stage-progress li.is-complete {
+  color: #1e40af;
+  font-weight: 700;
+}
+
+.stage-progress li.is-complete .stage-marker {
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.stage-progress li.is-current .stage-marker {
+  outline: 3px solid #bfdbfe;
+  outline-offset: 2px;
+}
+
+.terminal-stage {
+  padding: 1rem;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 0.55rem;
+}
+
+.terminal-stage p,
+.application-info p {
+  margin: 0;
+  color: #475569;
+  white-space: pre-wrap;
+}
+
+.application-info a {
+  color: #1d4ed8;
+  overflow-wrap: anywhere;
+}
+
+.interview-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.interview-list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 0.45rem;
+}
+
+.interview-list span,
+.refresh-message {
+  color: #64748b;
+}
+
+.state-card {
+  justify-items: center;
+  text-align: center;
+}
+
+.error-state {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.error-message {
+  margin: 0;
+  color: #b91c1c;
+}
+
+.primary-button,
+.danger-button {
+  justify-self: start;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.danger-button {
+  background: #b91c1c;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .application-heading {
+    flex-direction: column;
+  }
+
+  .stage-progress {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .stage-progress li {
+    grid-template-columns: 2rem auto;
+    align-items: center;
+    text-align: left;
+  }
+}

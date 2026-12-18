@@ -17,7 +17,7 @@ export const roleGuard: CanActivateFn = async (route, state) => {
   }
 
   if (!allowedRoles?.includes(currentUser.role)) {
-    return router.createUrlTree(['/jobs']);
+    return router.createUrlTree(['/no-access']);
   }
 
   return true;

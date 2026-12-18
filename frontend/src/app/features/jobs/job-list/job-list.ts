@@ -23,6 +23,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { JobCard } from './job-card/job-card';
 import { JobFilters } from './job-filters/job-filters';
 import { JobService } from '../job.service';
+import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import {
   EXPERIENCE_LEVELS,
   JOB_TYPES,
@@ -122,6 +124,8 @@ export class JobList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly jobService = inject(JobService);
+  readonly candidateApplications = inject(CandidateApplicationsService);
+  private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly retryRequests = new Subject<void>();
 
@@ -191,6 +195,13 @@ export class JobList implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.authService.currentUser()?.role === 'candidate') {
+      this.candidateApplications.loadMyApplications().subscribe({
+        error: (error: unknown) =>
+          console.error('Unable to load candidate application status.', error),
+      });
+    }
+
     this.searchControl.valueChanges
       .pipe(
         map((searchQuery) => searchQuery.trim()),

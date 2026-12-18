@@ -1,0 +1,159 @@
+.application-page {
+  display: grid;
+  gap: 1.25rem;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  color: #1f2937;
+}
+
+.back-link,
+.state-message a {
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page-heading h1,
+.page-heading p {
+  margin: 0;
+}
+
+.page-heading h1 {
+  margin-block: 0.3rem;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+
+.page-heading > p:last-child {
+  color: #64748b;
+}
+
+.eyebrow {
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.application-form,
+.eligibility-card,
+.state-message {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.1rem, 4vw, 2rem);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.eligibility-card {
+  border-color: #fed7aa;
+  background: #fffaf5;
+}
+
+.eligibility-card h2,
+.eligibility-card p,
+.state-message h1,
+.state-message h2,
+.state-message p {
+  margin: 0;
+}
+
+.eligibility-card ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.form-field label {
+  color: #334155;
+  font-weight: 700;
+}
+
+.form-field label span,
+.character-count,
+.privacy-note {
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  color: #0f172a;
+  font: inherit;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.45rem;
+}
+
+.form-field select {
+  min-height: 2.8rem;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field select:focus-visible,
+.form-field textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.character-count {
+  justify-self: end;
+}
+
+.field-error,
+.error-message {
+  color: #b91c1c;
+}
+
+.error-message {
+  margin: 0;
+}
+
+.privacy-note {
+  margin: 0;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.state-message {
+  justify-items: center;
+  text-align: center;
+}
+
+.error-state {
+  border-color: #fecaca;
+  background: #fef2f2;
+}

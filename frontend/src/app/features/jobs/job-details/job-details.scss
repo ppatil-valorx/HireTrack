@@ -158,3 +158,15 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.application-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.applied-message {
+  color: #166534;
+  font-weight: 700;
+}

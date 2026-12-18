@@ -89,3 +89,42 @@
   color: #475569;
   font-size: 0.8rem;
 }
+
+.application-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e2e8f0;
+
+  a {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+.applied-label {
+  color: #166534;
+  font-weight: 700;
+}
+
+.apply-button {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.8rem;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.apply-button:focus-visible,
+.application-action a:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}

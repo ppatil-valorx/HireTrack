@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SUPPRESS_GLOBAL_ERROR_TOAST } from '../../core/http/http-context.tokens';
 import {
   JobDetail,
   JobFilterOptions,
@@ -43,14 +44,25 @@ export class JobService {
       params = params.set('salaryMax', state.salaryMax);
     }
 
-    return this.http.get<JobPage>(this.apiUrl, { params });
+    return this.http.get<JobPage>(this.apiUrl, {
+      params,
+      context: this.createInlineErrorContext(),
+    });
   }
 
   getJobById(jobId: number): Observable<JobDetail> {
-    return this.http.get<JobDetail>(`${this.apiUrl}/${jobId}`);
+    return this.http.get<JobDetail>(`${this.apiUrl}/${jobId}`, {
+      context: this.createInlineErrorContext(),
+    });
   }
 
   getFilterOptions(): Observable<JobFilterOptions> {
-    return this.http.get<JobFilterOptions>(`${environment.apiBaseUrl}/meta`);
+    return this.http.get<JobFilterOptions>(`${environment.apiBaseUrl}/meta`, {
+      context: this.createInlineErrorContext(),
+    });
+  }
+
+  private createInlineErrorContext(): HttpContext {
+    return new HttpContext().set(SUPPRESS_GLOBAL_ERROR_TOAST, true);
   }
 }

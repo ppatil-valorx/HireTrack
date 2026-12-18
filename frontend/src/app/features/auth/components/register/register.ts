@@ -3,6 +3,7 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RegisterRequest } from '../../../../core/auth/models/auth.models';
+import { ToastService } from '../../../../core/notifications/toast.service';
 
 @Component({
   imports: [FormsModule, RouterLink],
@@ -13,6 +14,7 @@ import { RegisterRequest } from '../../../../core/auth/models/auth.models';
 export class Register {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toastService = inject(ToastService);
 
   readonly registerModel: RegisterRequest = {
     name: '',
@@ -47,7 +49,10 @@ export class Register {
     };
 
     this.authService.register(request).subscribe({
-      next: () => void this.router.navigate(['/jobs']),
+      next: () => {
+        this.toastService.success('Your account has been created.');
+        void this.router.navigate(['/jobs']);
+      },
       error: (error: unknown) => {
         const apiError = this.authService.getStoredApiError(error);
         this.backendError.set(apiError?.message ?? 'Unable to create your account. Please try again.');

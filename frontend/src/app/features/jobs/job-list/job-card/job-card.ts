@@ -1,6 +1,8 @@
-import { Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { JobSummary, JobType } from '../../job.models';
+import { Component, computed, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { CandidateApplicationsService } from '../../../candidate/applications/services/candidate-applications.service';
+import { JobSummary, JobType, ExperienceLevel } from '../../job.models';
 
 const JOB_TYPE_LABELS: Record<JobType, string> = {
   'full-time': 'Full-time',
@@ -9,7 +11,7 @@ const JOB_TYPE_LABELS: Record<JobType, string> = {
   contract: 'Contract',
 };
 
-const EXPERIENCE_LABELS = {
+const EXPERIENCE_LABELS: Record<ExperienceLevel, string> = {
   fresher: 'Fresher',
   junior: 'Junior',
   mid: 'Mid-level',
@@ -23,7 +25,21 @@ const EXPERIENCE_LABELS = {
   styleUrl: './job-card.scss',
 })
 export class JobCard {
+  private readonly authService = inject(AuthService);
+  private readonly applicationsService = inject(CandidateApplicationsService);
+  private readonly router = inject(Router);
+
   readonly job = input.required<JobSummary>();
+  readonly canShowApplyAction = computed(() => {
+    const currentUser = this.authService.currentUser();
+    return currentUser === null || currentUser.role === 'candidate';
+  });
+  readonly hasApplied = computed(() =>
+    this.applicationsService.hasApplied(this.job().id),
+  );
+  readonly applicationId = computed(
+    () => this.applicationsService.getApplicationForJob(this.job().id)?.id ?? null,
+  );
 
   readonly salaryRange = computed(() => {
     const formatter = new Intl.NumberFormat('en-IN', {
@@ -62,7 +78,23 @@ export class JobCard {
     return JOB_TYPE_LABELS[type];
   }
 
-  getExperienceLabel(type: keyof typeof EXPERIENCE_LABELS): string {
-    return EXPERIENCE_LABELS[type];
+  getExperienceLabel(level: ExperienceLevel): string {
+    return EXPERIENCE_LABELS[level];
+  }
+
+  applyForJob(): void {
+    const currentUser = this.authService.currentUser();
+    const jobId = this.job().id;
+
+    if (!currentUser) {
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/jobs/${jobId}` },
+      });
+      return;
+    }
+
+    if (currentUser.role === 'candidate') {
+      void this.router.navigate(['/candidate/apply', jobId]);
+    }
   }
 }

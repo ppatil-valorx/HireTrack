@@ -19,7 +19,6 @@
         maxlength="60"
         [(ngModel)]="registerModel.name"
         #name="ngModel"
-
       />
       @if (name.touched && name.errors?.['required']) {
         <span class="field-error">Full name is required.</span>
@@ -88,7 +87,7 @@
           >
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
             <circle cx="12" cy="12" r="3" />
-            @if (isPasswordVisible()) {
+            @if (!isPasswordVisible()) {
               <path d="m3 3 18 18" />
             }
           </svg>
@@ -108,21 +107,11 @@
     <fieldset class="role-selector">
       <legend>Account role</legend>
       <label>
-        <input
-          type="radio"
-          name="role"
-          value="candidate"
-          [(ngModel)]="registerModel.role"
-        />
+        <input type="radio" name="role" value="candidate" [(ngModel)]="registerModel.role" />
         Candidate
       </label>
       <label>
-        <input
-          type="radio"
-          name="role"
-          value="recruiter"
-          [(ngModel)]="registerModel.role"
-        />
+        <input type="radio" name="role" value="recruiter" [(ngModel)]="registerModel.role" />
         Recruiter
       </label>
     </fieldset>
@@ -153,7 +142,11 @@
       </div>
     }
 
-    <button type="submit" class="primary-button" [disabled]="isProcessing() || registerForm.invalid">
+    <button
+      type="submit"
+      class="primary-button"
+      [disabled]="isProcessing() || registerForm.invalid"
+    >
       {{ isProcessing() ? 'Creating account...' : 'Register' }}
     </button>
   </form>

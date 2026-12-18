@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { combineLatest, catchError, distinctUntilChanged, map, of, startWith, Subject, switchMap } from 'rxjs';
 import { JobService } from '../job.service';
 import { JobDetail } from '../job.models';
+import { AuthService } from '../../../core/auth/auth.service';
+import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
 
 type JobDetailsState =
   | { status: 'loading' }
@@ -39,10 +41,17 @@ function getErrorMessage(error: unknown): string {
   templateUrl: './job-details.html',
   styleUrl: './job-details.scss',
 })
-export class JobDetails {
+export class JobDetails implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly jobService = inject(JobService);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  readonly candidateApplications = inject(CandidateApplicationsService);
   private readonly retryRequests = new Subject<void>();
+  readonly canShowApplyAction = computed(() => {
+    const currentUser = this.authService.currentUser();
+    return currentUser === null || currentUser.role === 'candidate';
+  });
 
   readonly detailState = toSignal(
     combineLatest([
@@ -73,8 +82,31 @@ export class JobDetails {
     { initialValue: { status: 'loading' }  },
   );
 
+  ngOnInit(): void {
+    if (this.authService.currentUser()?.role === 'candidate') {
+      this.candidateApplications.loadMyApplications().subscribe({
+        error: (error: unknown) =>
+          console.error('Unable to load candidate application status.', error),
+      });
+    }
+  }
+
   retry(): void {
     this.retryRequests.next();
+  }
+
+  applyForJob(jobId: number): void {
+    const currentUser = this.authService.currentUser();
+    if (!currentUser) {
+      void this.router.navigate(['/login'], {
+        queryParams: { returnUrl: `/jobs/${jobId}` },
+      });
+      return;
+    }
+
+    if (currentUser.role === 'candidate') {
+      void this.router.navigate(['/candidate/apply', jobId]);
+    }
   }
 
   formatSalary(job: JobDetail): string {

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Login } from './features/auth/components/login/login';
 import { Register } from './features/auth/components/register/register';
+import { authGuard } from './core/auth/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -14,6 +15,11 @@ export const routes: Routes = [
       import('./features/jobs/jobs.routes').then((feature) => feature.jobsRoutes),
   },
   {
+    path: 'candidate',
+    loadChildren: () =>
+      import('./features/candidate/candidate.routes').then((feature) => feature.candidateRoutes),
+  },
+  {
     path: 'login',
     component: Login,
   },
@@ -22,7 +28,14 @@ export const routes: Routes = [
     component: Register,
   },
   {
+    path: 'no-access',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./core/error-pages/no-access/no-access').then((page) => page.NoAccess),
+  },
+  {
     path: '**',
-    redirectTo: 'jobs',
+    loadComponent: () =>
+      import('./core/error-pages/not-found/not-found').then((page) => page.NotFound),
   },
 ];

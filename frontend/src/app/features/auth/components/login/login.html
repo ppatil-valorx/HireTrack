@@ -38,7 +38,6 @@
           id="login-password"
           name="password"
           [type]="isPasswordVisible() ? 'text' : 'password'"
-          autocomplete="current-password"
           required
           [(ngModel)]="loginModel.password"
           #password="ngModel"
@@ -63,7 +62,7 @@
           >
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
             <circle cx="12" cy="12" r="3" />
-            @if (isPasswordVisible()) {
+            @if (!isPasswordVisible()) {
               <path d="m3 3 18 18" />
             }
           </svg>

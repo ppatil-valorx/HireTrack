@@ -3,6 +3,7 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LoginRequest } from '../../../../core/auth/models/auth.models';
+import { ToastService } from '../../../../core/notifications/toast.service';
 
 @Component({
   imports: [FormsModule, RouterLink],
@@ -14,6 +15,7 @@ export class Login {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toastService = inject(ToastService);
 
   readonly loginModel: LoginRequest = {
     email: '',
@@ -36,9 +38,14 @@ export class Login {
 
     this.authService.login(this.loginModel).subscribe({
       next: () => {
+        this.toastService.success('You are signed in.');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const isSafeInternalReturnUrl =
+          returnUrl?.startsWith('/') === true &&
+          !returnUrl.startsWith('//') &&
+          !returnUrl.includes('\\');
         void this.router.navigateByUrl(
-          returnUrl && returnUrl.startsWith('/') ? returnUrl : '/jobs',
+          isSafeInternalReturnUrl ? returnUrl : '/jobs',
         );
       },
       error: (error: unknown) => {

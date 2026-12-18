@@ -1,0 +1,75 @@
+<section class="applications-page" aria-labelledby="applications-title">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Candidate workspace</p>
+      <h1 id="applications-title">My applications</h1>
+      <p>Follow each application and its latest stage.</p>
+    </div>
+    <a class="secondary-button" routerLink="/jobs">Browse jobs</a>
+  </header>
+
+  @if (pageState() === 'loading') {
+    <p class="state-card" role="status">Loading your applications…</p>
+  } @else if (pageState() === 'error') {
+    <div class="state-card error-state" role="alert">
+      <p>{{ pageError() }}</p>
+      <button type="button" class="primary-button" (click)="loadApplications(true)">Retry</button>
+    </div>
+  } @else if (applicationsService.applications().length === 0) {
+    <div class="state-card empty-state">
+      <h2>No applications yet</h2>
+      <p>When you apply for a role, you can track its progress here.</p>
+      <a class="primary-button" routerLink="/jobs">Find a job</a>
+    </div>
+  } @else {
+    @if (withdrawalError()) {
+      <p class="error-message" role="alert">{{ withdrawalError() }}</p>
+    }
+    <div class="application-list">
+      @for (application of applicationsService.applications(); track application.id) {
+        <article class="application-card">
+          <div class="application-heading">
+            <div>
+              <p class="company">{{ application.job?.company ?? 'Company information unavailable' }}</p>
+              <h2>{{ application.job?.title ?? 'Job no longer available' }}</h2>
+            </div>
+            <span class="stage-badge" [class]="'stage-badge stage-badge--' + application.stage">
+              {{ stageLabel(application.stage) }}
+            </span>
+          </div>
+
+          <dl class="application-meta">
+            <div>
+              <dt>Applied</dt>
+              <dd>{{ application.appliedAt | date: 'mediumDate' }}</dd>
+            </div>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{{ application.updatedAt | date: 'mediumDate' }}</dd>
+            </div>
+          </dl>
+
+          @if (application.coverNote) {
+            <p class="cover-note">{{ application.coverNote }}</p>
+          }
+
+          <footer class="application-actions">
+            <a class="primary-button" [routerLink]="['/candidate/applications', application.id]">
+              View details
+            </a>
+            @if (canWithdraw(application.stage)) {
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="withdrawingApplicationId() === application.id"
+                (click)="withdraw(application)"
+              >
+                {{ withdrawingApplicationId() === application.id ? 'Withdrawing…' : 'Withdraw' }}
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>

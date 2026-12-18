@@ -1,11 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, from, of, switchMap, throwError } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { AuthService } from '../auth.service';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../auth/auth.service';
+import { SUPPRESS_AUTH_REDIRECT } from './http-context.tokens';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
+  const router = inject(Router);
   const isHireTrackRequest =
     request.url === environment.apiBaseUrl ||
     request.url.startsWith(`${environment.apiBaseUrl}/`);
@@ -37,7 +40,20 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
                 console.error('Unable to remove the expired HireTrack session.', storageError);
                 return of(undefined);
               }),
-              switchMap(() => throwError(() => error)),
+              switchMap(() => {
+                const currentPath = router.url.split(/[?#]/, 1)[0];
+                if (
+                  !request.context.get(SUPPRESS_AUTH_REDIRECT) &&
+                  currentPath !== '/login' &&
+                  currentPath !== '/register'
+                ) {
+                  void router.navigate(['/login'], {
+                    queryParams: { returnUrl: router.url },
+                  });
+                }
+
+                return throwError(() => error);
+              }),
             );
           }
 

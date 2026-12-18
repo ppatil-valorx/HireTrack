@@ -1,8 +1,9 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, from, map, Observable, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StorageService } from '../storage/storage.service';
+import { SUPPRESS_AUTH_REDIRECT, SUPPRESS_GLOBAL_ERROR_TOAST } from '../http/http-context.tokens';
 import { AUTH_STORAGE_KEY } from './auth.constants';
 import {
   ApiErrorResponse,
@@ -20,14 +21,12 @@ export class AuthService {
   private readonly storage = inject(StorageService);
   private readonly session = signal<AuthSession | null>(null);
   private readonly initializationPromise = this.restoreSession();
+  private isLoggingOut = false;
 
   readonly currentUser = computed<AuthUser | null>(() => this.session()?.user ?? null);
   readonly isAuthenticated = computed<boolean>(() => {
     const storedSession = this.session();
-    return (
-      storedSession !== null &&
-      this.hasNotExpired(storedSession)
-    );
+    return storedSession !== null && this.hasNotExpired(storedSession);
   });
 
   initialize(): Promise<void> {
@@ -36,19 +35,33 @@ export class AuthService {
 
   register(request: RegisterRequest): Observable<AuthSession> {
     return this.http
-      .post<AuthSession>(`${environment.apiBaseUrl}/auth/register`, request)
+      .post<AuthSession>(`${environment.apiBaseUrl}/auth/register`, request, {
+        context: new HttpContext().set(SUPPRESS_GLOBAL_ERROR_TOAST, true),
+      })
       .pipe(switchMap((session) => this.persistSession(session)));
   }
 
   login(request: LoginRequest): Observable<AuthSession> {
     return this.http
-      .post<AuthSession>(`${environment.apiBaseUrl}/auth/login`, request)
+      .post<AuthSession>(`${environment.apiBaseUrl}/auth/login`, request, {
+        context: new HttpContext().set(SUPPRESS_GLOBAL_ERROR_TOAST, true),
+      })
       .pipe(switchMap((session) => this.persistSession(session)));
   }
 
   async logout(): Promise<void> {
+    const currentSession = this.session();
+    this.isLoggingOut = true;
     this.session.set(null);
-    await this.storage.removeItem(AUTH_STORAGE_KEY);
+
+    try {
+      await this.storage.removeItem(AUTH_STORAGE_KEY);
+    } catch (error: unknown) {
+      this.session.set(currentSession);
+      throw error;
+    } finally {
+      this.isLoggingOut = false;
+    }
   }
 
   getCurrentUser(): Observable<AuthUser> {
@@ -71,7 +84,16 @@ export class AuthService {
   }
 
   async getAccessToken(): Promise<string | null> {
-    const currentSession = this.session() ?? (await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY));
+    if (this.isLoggingOut) {
+      return null;
+    }
+
+    const currentSession =
+      this.session() ?? (await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY));
+
+    if (this.isLoggingOut) {
+      return null;
+    }
 
     if (!currentSession || !this.isValidStoredSession(currentSession)) {
       return null;
@@ -109,15 +131,16 @@ export class AuthService {
         return;
       }
 
-      if (
-        !this.isValidStoredSession(storedSession) ||
-        !this.hasNotExpired(storedSession)
-      ) {
+      if (!this.isValidStoredSession(storedSession) || !this.hasNotExpired(storedSession)) {
         await this.storage.removeItem(AUTH_STORAGE_KEY);
         return;
       }
 
-      const user = await firstValueFrom(this.http.get<AuthUser>(`${environment.apiBaseUrl}/auth/me`));
+      const user = await firstValueFrom(
+        this.http.get<AuthUser>(`${environment.apiBaseUrl}/auth/me`, {
+          context: new HttpContext().set(SUPPRESS_AUTH_REDIRECT, true),
+        }),
+      );
       const verifiedSession = { ...storedSession, user };
       await this.storage.setItem(AUTH_STORAGE_KEY, verifiedSession);
       this.session.set(verifiedSession);
@@ -135,7 +158,7 @@ export class AuthService {
 
   private hasNotExpired(session: AuthSession): boolean {
     const expiresAtMilliseconds = new Date(session.expiresAt).getTime();
-    return  expiresAtMilliseconds > Date.now();
+    return expiresAtMilliseconds > Date.now();
   }
 
   private isValidStoredSession(session: AuthSession): boolean {

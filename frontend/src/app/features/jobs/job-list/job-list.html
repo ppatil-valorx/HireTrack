@@ -24,6 +24,11 @@
   @if (filterOptionsError()) {
     <p class="notice-message" role="status">{{ filterOptionsError() }}</p>
   }
+  @if (candidateApplications.applicationStatusError()) {
+    <p class="notice-message" role="status">
+      Application status is temporarily unavailable. The server will still check for duplicate applications.
+    </p>
+  }
 
   <div class="listing-layout">
     <app-job-filters

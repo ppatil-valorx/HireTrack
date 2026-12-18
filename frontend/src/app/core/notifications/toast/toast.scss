@@ -1,0 +1,58 @@
+.toast-stack {
+  position: fixed;
+  z-index: 1200;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #2563eb;
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  &--success {
+    border-left-color: #15803d;
+  }
+
+  &--error {
+    border-left-color: #b91c1c;
+  }
+
+  &--warning {
+    border-left-color: #b45309;
+  }
+}
+
+.toast-dismiss {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: #334155;
+  font-size: 1.25rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
+  }
+}
