@@ -1,0 +1,127 @@
+:host {
+  display: contents;
+}
+
+.withdraw-action-button {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.withdraw-action-button.text-button {
+  color: #b91c1c;
+  background: transparent;
+  border: 0;
+}
+
+.withdraw-action-button.danger-button {
+  justify-self: start;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  color: #ffffff;
+  background: #b91c1c;
+  border: 0;
+  border-radius: 0.45rem;
+}
+
+.withdraw-action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.withdraw-action-button:focus-visible,
+.withdrawal-dialog-actions button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.withdrawal-dialog-backdrop {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 55%);
+}
+
+.withdrawal-dialog {
+  width: min(32rem, 100%);
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+}
+
+.withdrawal-dialog h2,
+.withdrawal-dialog p {
+  margin: 0;
+}
+
+.withdrawal-dialog h2 {
+  color: #0f172a;
+  font-size: 1.2rem;
+}
+
+#withdrawal-dialog-message {
+  margin-top: 0.65rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.withdrawal-progress {
+  margin-top: 0.75rem !important;
+  color: #475569;
+}
+
+.withdrawal-error {
+  margin-top: 0.75rem !important;
+  color: #b91c1c;
+}
+
+.withdrawal-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.withdrawal-dialog-actions button {
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.withdrawal-cancel-button {
+  border-color: #cbd5e1 !important;
+  background: #ffffff;
+  color: #334155;
+}
+
+.withdrawal-confirm-button {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.withdrawal-dialog-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .withdrawal-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .withdrawal-dialog-actions button {
+    width: 100%;
+  }
+}

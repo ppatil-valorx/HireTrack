@@ -22,15 +22,14 @@
       <a class="primary-button" routerLink="/jobs">Find a job</a>
     </div>
   } @else {
-    @if (withdrawalError()) {
-      <p class="error-message" role="alert">{{ withdrawalError() }}</p>
-    }
     <div class="application-list">
       @for (application of applicationsService.applications(); track application.id) {
         <article class="application-card">
           <div class="application-heading">
             <div>
-              <p class="company">{{ application.job?.company ?? 'Company information unavailable' }}</p>
+              <p class="company">
+                {{ application.job?.company ?? 'Company information unavailable' }}
+              </p>
               <h2>{{ application.job?.title ?? 'Job no longer available' }}</h2>
             </div>
             <span class="stage-badge" [class]="'stage-badge stage-badge--' + application.stage">
@@ -57,16 +56,7 @@
             <a class="primary-button" [routerLink]="['/candidate/applications', application.id]">
               View details
             </a>
-            @if (canWithdraw(application.stage)) {
-              <button
-                type="button"
-                class="text-button"
-                [disabled]="withdrawingApplicationId() === application.id"
-                (click)="withdraw(application)"
-              >
-                {{ withdrawingApplicationId() === application.id ? 'Withdrawing…' : 'Withdraw' }}
-              </button>
-            }
+            <app-application-withdrawal [application]="application" />
           </footer>
         </article>
       }

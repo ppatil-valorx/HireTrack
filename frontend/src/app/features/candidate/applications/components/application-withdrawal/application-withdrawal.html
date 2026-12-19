@@ -1,0 +1,61 @@
+@if (canWithdraw(application().stage)) {
+  <button
+    type="button"
+    class="withdraw-action-button"
+    [class.text-button]="variant() === 'text'"
+    [class.danger-button]="variant() === 'danger'"
+    [disabled]="isWithdrawing()"
+    (click)="requestWithdrawal($event)"
+  >
+    {{ isWithdrawing() ? 'Withdrawing…' : actionLabel() }}
+  </button>
+}
+
+@if (isDialogOpen()) {
+  <div class="withdrawal-dialog-backdrop" (click)="cancelWithdrawal()">
+    <section
+      #withdrawalDialog
+      class="withdrawal-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="withdrawal-dialog-title"
+      aria-describedby="withdrawal-dialog-message"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="withdrawal-dialog-title">Withdraw application?</h2>
+      <p id="withdrawal-dialog-message">
+        Are you sure you want to withdraw your application for
+        {{ application().job?.title ?? 'this position' }} at
+        {{ application().job?.company ?? 'this company' }}? You may not be able to apply for this
+        position again.
+      </p>
+      @if (isWithdrawing()) {
+        <p class="withdrawal-progress" role="status" aria-live="polite">Withdrawing application…</p>
+      }
+      @if (withdrawalError()) {
+        <p class="withdrawal-error" role="alert">{{ withdrawalError() }}</p>
+      }
+      <div class="withdrawal-dialog-actions">
+        <button
+          #cancelButton
+          type="button"
+          class="withdrawal-cancel-button"
+          [disabled]="isWithdrawing()"
+          (click)="cancelWithdrawal()"
+        >
+          Cancel
+        </button>
+        <button
+          #confirmButton
+          type="button"
+          class="withdrawal-confirm-button"
+          [disabled]="isWithdrawing()"
+          (click)="confirmWithdrawal()"
+        >
+          {{ isWithdrawing() ? 'Withdrawing…' : 'Yes, withdraw application' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

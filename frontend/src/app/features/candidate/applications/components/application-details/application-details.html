@@ -16,15 +16,14 @@
       <article class="application-card">
         <header class="application-heading">
           <div>
-            <p class="company">{{ state.application.job?.company ?? 'Company information unavailable' }}</p>
+            <p class="company">
+              {{ state.application.job?.company ?? 'Company information unavailable' }}
+            </p>
             <h1 id="application-details-title">
               {{ state.application.job?.title ?? 'Job no longer available' }}
             </h1>
           </div>
-          <span
-            class="stage-badge"
-            [class]="'stage-badge stage-badge--' + state.application.stage"
-          >
+          <span class="stage-badge" [class]="'stage-badge stage-badge--' + state.application.stage">
             {{ getStageLabel(state.application.stage) }}
           </span>
         </header>
@@ -82,7 +81,11 @@
 
         <section class="application-info" aria-labelledby="resume-title">
           <h2 id="resume-title">Submitted resume</h2>
-          <a [href]="profileService.getResumeUrl(state.application.resume)" target="_blank" rel="noopener">
+          <a
+            [href]="profileService.getResumeUrl(state.application.resume)"
+            target="_blank"
+            rel="noopener"
+          >
             {{ state.application.resume.fileName }}
           </a>
         </section>
@@ -101,7 +104,10 @@
               @for (interview of state.application.interviews; track interview.id) {
                 <li>
                   <strong>{{ interview.startAt | date: 'medium' }}</strong>
-                  <span>{{ interview.mode === 'online' ? 'Online' : 'On site' }} · {{ interview.status }}</span>
+                  <span
+                    >{{ interview.mode === 'online' ? 'Online' : 'On site' }} ·
+                    {{ interview.status }}</span
+                  >
                   @if (interview.location) {
                     <span>{{ interview.location }}</span>
                   }
@@ -111,19 +117,12 @@
           </section>
         }
 
-        @if (withdrawalError()) {
-          <p class="error-message" role="alert">{{ withdrawalError() }}</p>
-        }
-        @if (canWithdraw(state.application.stage)) {
-          <button
-            type="button"
-            class="danger-button"
-            [disabled]="isWithdrawing()"
-            (click)="withdraw(state.application)"
-          >
-            {{ isWithdrawing() ? 'Withdrawing…' : 'Withdraw application' }}
-          </button>
-        }
+        <app-application-withdrawal
+          [application]="state.application"
+          actionLabel="Withdraw application"
+          variant="danger"
+          (withdrawn)="retry()"
+        />
       </article>
     }
   }

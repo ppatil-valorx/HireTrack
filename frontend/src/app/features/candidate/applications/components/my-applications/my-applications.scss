@@ -155,17 +155,6 @@
   border-color: #bfdbfe;
 }
 
-.text-button {
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
-  color: #b91c1c;
-  font: inherit;
-  font-weight: 700;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -184,11 +173,6 @@ button:disabled {
 .error-state {
   border-color: #fecaca;
   background: #fef2f2;
-}
-
-.error-message {
-  margin: 0;
-  color: #b91c1c;
 }
 
 a:focus-visible,

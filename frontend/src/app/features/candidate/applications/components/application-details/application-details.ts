@@ -1,12 +1,11 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   catchError,
   exhaustMap,
-  finalize,
   map,
   merge,
   Observable,
@@ -17,12 +16,9 @@ import {
   takeWhile,
   timer,
 } from 'rxjs';
-import { ToastService } from '../../../../../core/notifications/toast.service';
+import { ApplicationWithdrawal } from '../application-withdrawal/application-withdrawal';
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';
-import {
-  ApplicationStage,
-  CandidateApplication,
-} from '../../models/application.models';
+import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
 
 const APPLICATION_REFRESH_INTERVAL_MS = 30_000;
@@ -33,11 +29,7 @@ const APPLICATION_PIPELINE: readonly ApplicationStage[] = [
   'offer',
   'hired',
 ];
-const FINAL_APPLICATION_STAGES: readonly ApplicationStage[] = [
-  'hired',
-  'rejected',
-  'withdrawn',
-];
+const FINAL_APPLICATION_STAGES: readonly ApplicationStage[] = ['hired', 'rejected', 'withdrawn'];
 
 type ApplicationDetailState =
   | { status: 'loading' }
@@ -49,8 +41,7 @@ type ApplicationDetailState =
     };
 
 type ApplicationRefreshEvent =
-  | { type: 'loaded'; application: CandidateApplication }
-  | { type: 'error'; message: string };
+  { type: 'loaded'; application: CandidateApplication } | { type: 'error'; message: string };
 
 function getApiMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -70,7 +61,7 @@ function getApiMessage(error: unknown, fallback: string): string {
 
 @Component({
   selector: 'app-application-details',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [ApplicationWithdrawal, CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './application-details.html',
   styleUrl: './application-details.scss',
 })
@@ -78,11 +69,8 @@ export class ApplicationDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly applicationsService = inject(CandidateApplicationsService);
   readonly profileService = inject(CandidateProfileService);
-  private readonly toastService = inject(ToastService);
   private readonly refreshRequests = new Subject<void>();
 
-  readonly isWithdrawing = signal(false);
-  readonly withdrawalError = signal('');
   readonly applicationPipeline = APPLICATION_PIPELINE;
   readonly detailState = toSignal(
     this.route.paramMap.pipe(
@@ -92,10 +80,6 @@ export class ApplicationDetails {
     ),
     { initialValue: { status: 'loading' } as ApplicationDetailState },
   );
-
-  canWithdraw(stage: ApplicationStage): boolean {
-    return stage === 'applied' || stage === 'screening';
-  }
 
   isFinalStage(stage: ApplicationStage): boolean {
     return FINAL_APPLICATION_STAGES.includes(stage);
@@ -113,29 +97,6 @@ export class ApplicationDetails {
     this.refreshRequests.next();
   }
 
-  withdraw(application: CandidateApplication): void {
-    if (!this.canWithdraw(application.stage) || this.isWithdrawing()) {
-      return;
-    }
-
-    this.isWithdrawing.set(true);
-    this.withdrawalError.set('');
-    this.applicationsService
-      .withdrawApplication(application.id)
-      .pipe(finalize(() => this.isWithdrawing.set(false)))
-      .subscribe({
-        next: () => {
-          this.toastService.success('Your application has been withdrawn.');
-          this.refreshRequests.next();
-        },
-        error: (error: unknown) => {
-          this.withdrawalError.set(
-            getApiMessage(error, 'This application could not be withdrawn.'),
-          );
-        },
-      });
-  }
-
   private createRefreshStream(applicationId: string): Observable<ApplicationDetailState> {
     if (!applicationId) {
       return of({ status: 'error', message: 'The application ID is invalid.' });
@@ -144,12 +105,10 @@ export class ApplicationDetails {
     return merge(timer(0, APPLICATION_REFRESH_INTERVAL_MS), this.refreshRequests).pipe(
       exhaustMap(() =>
         this.applicationsService.getApplication(applicationId).pipe(
-          map(
-            (application): ApplicationRefreshEvent => ({
-              type: 'loaded',
-              application,
-            }),
-          ),
+          map((application): ApplicationRefreshEvent => ({
+            type: 'loaded',
+            application,
+          })),
           catchError((error: unknown) =>
             of<ApplicationRefreshEvent>({
               type: 'error',
@@ -158,25 +117,26 @@ export class ApplicationDetails {
           ),
         ),
       ),
-      scan((state, event): ApplicationDetailState => {
-        if (event.type === 'loaded') {
-          return {
-            status: 'loaded',
-            application: event.application,
-            refreshError: null,
-          };
-        }
+      scan(
+        (state, event): ApplicationDetailState => {
+          if (event.type === 'loaded') {
+            return {
+              status: 'loaded',
+              application: event.application,
+              refreshError: null,
+            };
+          }
 
-        if (state.status === 'loaded') {
-          return { ...state, refreshError: event.message };
-        }
+          if (state.status === 'loaded') {
+            return { ...state, refreshError: event.message };
+          }
 
-        return { status: 'error', message: event.message };
-      }, { status: 'loading' } as ApplicationDetailState),
+          return { status: 'error', message: event.message };
+        },
+        { status: 'loading' } as ApplicationDetailState,
+      ),
       takeWhile(
-        (state) =>
-          state.status !== 'loaded' ||
-          !this.isFinalStage(state.application.stage),
+        (state) => state.status !== 'loaded' || !this.isFinalStage(state.application.stage),
         true,
       ),
     );
