@@ -1,59 +1,67 @@
 <article class="job-card">
-  @let showApplicationActions = canShowApplyAction() && job().status === 'open';
-  @let isAlreadyApplied = showApplicationActions && hasApplied();
+  <a
+    class="job-card-hit-area"
+    [routerLink]="['/jobs', job().id]"
+    [attr.aria-label]="'View details for ' + job().title + ' at ' + job().company"
+  ></a>
 
-  <div class="job-card-heading">
-    <div>
-      <h2>
-        <a [routerLink]="['/jobs', job().id]">{{ job().title }}</a>
-      </h2>
-      <p class="company">{{ job().company }}</p>
+  <div class="job-card-content">
+    @let showApplicationActions = canShowApplyAction() && job().status === 'open';
+    @let isAlreadyApplied = showApplicationActions && hasApplied();
+
+    <div class="job-card-heading">
+      <div>
+        <h2>
+          <a [routerLink]="['/jobs', job().id]">{{ job().title }}</a>
+        </h2>
+        <p class="company">{{ job().company }}</p>
+      </div>
+      <div class="job-badges">
+        <span class="job-type">{{ getJobTypeLabel(job().type) }}</span>
+        @if (isAlreadyApplied) {
+          <span class="applied-badge">Already applied</span>
+        }
+      </div>
     </div>
-    <div class="job-badges">
-      <span class="job-type">{{ getJobTypeLabel(job().type) }}</span>
-      @if (isAlreadyApplied) {
-        <span class="applied-badge">Already applied</span>
-      }
-    </div>
-  </div>
 
-  <ul class="job-facts" aria-label="Job details">
-    <li>{{ job().location }}</li>
-    <li>{{ getExperienceLabel(job().experienceLevel) }}</li>
-    <li>{{ salaryRange() }}</li>
-  </ul>
-
-  <p class="job-description">{{ job().shortDescription }}</p>
-
-  @if (job().skills.length > 0) {
-    <ul class="skill-list" aria-label="Required skills">
-      @for (skill of job().skills; track skill) {
-        <li>{{ skill }}</li>
-      }
+    <ul class="job-facts" aria-label="Job details">
+      <li>{{ job().location }}</li>
+      <li>{{ getExperienceLabel(job().experienceLevel) }}</li>
+      <li>{{ salaryRange() }}</li>
     </ul>
-  }
 
-  <footer>
-    <span>Posted {{ postedDate() }}</span>
-    <a [routerLink]="['/jobs', job().id]" [attr.aria-label]="'View ' + job().title">
-      View details
-    </a>
-  </footer>
-  @if (showApplicationActions) {
-    <div class="application-action">
-      @if (isAlreadyApplied) {
-        <a
-          [routerLink]="
-            applicationId()
-              ? ['/candidate/applications', applicationId()]
-              : ['/candidate/applications']
-          "
-        >
-          View application
-        </a>
-      } @else {
-        <button type="button" class="apply-button" (click)="applyForJob()">Apply now</button>
-      }
-    </div>
-  }
+    <p class="job-description">{{ job().shortDescription }}</p>
+
+    @if (job().skills.length > 0) {
+      <ul class="skill-list" aria-label="Required skills">
+        @for (skill of job().skills; track skill) {
+          <li>{{ skill }}</li>
+        }
+      </ul>
+    }
+
+    <footer>
+      <span>Posted {{ postedDate() }}</span>
+      <a [routerLink]="['/jobs', job().id]" [attr.aria-label]="'View ' + job().title">
+        View details
+      </a>
+    </footer>
+    @if (showApplicationActions) {
+      <div class="application-action">
+        @if (isAlreadyApplied) {
+          <a
+            [routerLink]="
+              applicationId()
+                ? ['/candidate/applications', applicationId()]
+                : ['/candidate/applications']
+            "
+          >
+            View application
+          </a>
+        } @else {
+          <button type="button" class="apply-button" (click)="applyForJob()">Apply now</button>
+        }
+      </div>
+    }
+  </div>
 </article>
