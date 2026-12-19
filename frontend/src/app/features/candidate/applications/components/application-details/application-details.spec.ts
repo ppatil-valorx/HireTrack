@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { Observable, of, Subject, tap } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, Observable, of, Subject, tap, throwError } from 'rxjs';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { JobSummary } from '../../../../jobs/job.models';
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';
@@ -55,6 +55,10 @@ function createApplication(stage: ApplicationStage): CandidateApplication {
 
 describe('ApplicationDetails withdrawal', () => {
   let applicationState: CandidateApplication;
+  let secondApplication: CandidateApplication;
+  let applicationRouteParameters: BehaviorSubject<ParamMap>;
+  let applicationQueryParameters: BehaviorSubject<ParamMap>;
+  let applicationRequests: string[];
   let withdrawalRequests: Array<{
     applicationId: string;
     response: Subject<CandidateApplication>;
@@ -63,6 +67,16 @@ describe('ApplicationDetails withdrawal', () => {
 
   beforeEach(async () => {
     applicationState = createApplication('applied');
+    secondApplication = {
+      ...createApplication('screening'),
+      id: 'application-9',
+      job: { ...TEST_JOB, title: 'Product Designer' },
+    };
+    applicationRouteParameters = new BehaviorSubject(
+      convertToParamMap({ applicationId: 'application-8' }),
+    );
+    applicationQueryParameters = new BehaviorSubject(convertToParamMap({}));
+    applicationRequests = [];
     withdrawalRequests = [];
 
     await TestBed.configureTestingModule({
@@ -75,13 +89,32 @@ describe('ApplicationDetails withdrawal', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: of(convertToParamMap({ applicationId: 'application-8' })),
+            paramMap: applicationRouteParameters.asObservable(),
+            queryParamMap: applicationQueryParameters.asObservable(),
+            snapshot: {
+              queryParamMap: applicationQueryParameters.value,
+            },
           },
         },
         {
           provide: CandidateApplicationsService,
           useValue: {
-            getApplication: (): Observable<CandidateApplication> => of(applicationState),
+            getApplication: (applicationId: string): Observable<CandidateApplication> => {
+              applicationRequests.push(applicationId);
+              if (applicationId === applicationState.id) {
+                return of(applicationState);
+              }
+              if (applicationId === secondApplication.id) {
+                return of(secondApplication);
+              }
+              return throwError(
+                () =>
+                  new HttpErrorResponse({
+                    status: 404,
+                    error: { message: 'Application not found.' },
+                  }),
+              );
+            },
             withdrawApplication: (applicationId: string): Observable<CandidateApplication> => {
               const response = new Subject<CandidateApplication>();
               withdrawalRequests.push({ applicationId, response });
@@ -129,6 +162,48 @@ describe('ApplicationDetails withdrawal', () => {
     expect(compiled.querySelector('.withdrawal-dialog')).toBeNull();
     expect(applicationState.stage).toBe('applied');
     expect(withdrawalRequests).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  it('uses a validated return destination and falls back for unsafe destinations', async () => {
+    const compiled = await renderDetails();
+    const backLink = compiled.querySelector<HTMLAnchorElement>('.back-link');
+
+    expect(backLink?.textContent?.trim()).toBe('Back to My Applications');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/candidate/applications');
+
+    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/jobs' }));
+    fixture.detectChanges();
+    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs');
+
+    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/jobs/15' }));
+    fixture.detectChanges();
+    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs/15');
+
+    applicationQueryParameters.next(convertToParamMap({ returnUrl: '//outside.example/path' }));
+    fixture.detectChanges();
+    expect(backLink?.textContent?.trim()).toBe('Back to My Applications');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/candidate/applications');
+    fixture.destroy();
+  });
+
+  it('fetches and displays the application for each changing route ID', async () => {
+    const compiled = await renderDetails();
+    expect(compiled.querySelector('#application-details-title')?.textContent?.trim()).toBe(
+      'Frontend Developer',
+    );
+    expect(applicationRequests).toContain('application-8');
+
+    applicationRouteParameters.next(convertToParamMap({ applicationId: 'application-9' }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fixture.detectChanges();
+
+    expect(applicationRequests).toContain('application-9');
+    expect(compiled.querySelector('#application-details-title')?.textContent?.trim()).toBe(
+      'Product Designer',
+    );
     fixture.destroy();
   });
 

@@ -22,6 +22,7 @@ export const candidateRoutes: Routes = [
   },
   {
     path: 'applications',
+    pathMatch: 'full',
     canActivate: [roleGuard],
     data: CANDIDATE_ROLE_DATA,
     loadComponent: () =>

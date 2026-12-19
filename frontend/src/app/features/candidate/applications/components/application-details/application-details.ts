@@ -43,6 +43,21 @@ type ApplicationDetailState =
 type ApplicationRefreshEvent =
   { type: 'loaded'; application: CandidateApplication } | { type: 'error'; message: string };
 
+type ApplicationReturnDestination = {
+  path: string;
+  label: 'Back to Jobs' | 'Back to My Applications';
+};
+
+function getApplicationReturnDestination(returnUrl: string | null): ApplicationReturnDestination {
+  if (returnUrl === '/jobs' || (returnUrl !== null && /^\/jobs\/[1-9]\d*$/.test(returnUrl))) {
+    return { path: returnUrl, label: 'Back to Jobs' };
+  }
+  if (returnUrl === '/candidate/applications') {
+    return { path: '/candidate/applications', label: 'Back to My Applications' };
+  }
+  return { path: '/candidate/applications', label: 'Back to My Applications' };
+}
+
 function getApiMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
@@ -71,6 +86,16 @@ export class ApplicationDetails {
   readonly profileService = inject(CandidateProfileService);
   private readonly refreshRequests = new Subject<void>();
 
+  readonly returnDestination = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => getApplicationReturnDestination(params.get('returnUrl'))),
+    ),
+    {
+      initialValue: getApplicationReturnDestination(
+        this.route.snapshot.queryParamMap.get('returnUrl'),
+      ),
+    },
+  );
   readonly applicationPipeline = APPLICATION_PIPELINE;
   readonly detailState = toSignal(
     this.route.paramMap.pipe(

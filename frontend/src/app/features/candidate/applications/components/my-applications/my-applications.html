@@ -5,7 +5,20 @@
       <h1 id="applications-title">My applications</h1>
       <p>Follow each application and its latest stage.</p>
     </div>
-    <a class="secondary-button" routerLink="/jobs">Browse jobs</a>
+    <div class="page-controls">
+      <div class="filter-control">
+        <label for="application-status-filter">Filter by status</label>
+        <select
+          id="application-status-filter"
+          [value]="applicationFilter()"
+          (change)="onApplicationFilterChange($event)"
+        >
+          <option value="applied">Applied</option>
+          <option value="withdrawn">Withdrawn</option>
+        </select>
+      </div>
+      <a class="secondary-button" routerLink="/jobs">Browse jobs</a>
+    </div>
   </header>
 
   @if (pageState() === 'loading') {
@@ -15,51 +28,60 @@
       <p>{{ pageError() }}</p>
       <button type="button" class="primary-button" (click)="loadApplications(true)">Retry</button>
     </div>
-  } @else if (applicationsService.applications().length === 0) {
-    <div class="state-card empty-state">
-      <h2>No applications yet</h2>
-      <p>When you apply for a role, you can track its progress here.</p>
-      <a class="primary-button" routerLink="/jobs">Find a job</a>
-    </div>
   } @else {
-    <div class="application-list">
-      @for (application of applicationsService.applications(); track application.id) {
-        <article class="application-card">
-          <div class="application-heading">
-            <div>
-              <p class="company">
-                {{ application.job?.company ?? 'Company information unavailable' }}
-              </p>
-              <h2>{{ application.job?.title ?? 'Job no longer available' }}</h2>
+    @if (filteredApplications().length === 0) {
+      <div class="state-card empty-state">
+        @if (applicationFilter() === 'applied') {
+          <p>No active applications yet.</p>
+          <a class="primary-button" routerLink="/jobs">Browse jobs</a>
+        } @else {
+          <p>No withdrawn applications.</p>
+        }
+      </div>
+    } @else {
+      <div class="application-list">
+        @for (application of filteredApplications(); track application.id) {
+          <article class="application-card">
+            <div class="application-heading">
+              <div>
+                <p class="company">
+                  {{ application.job?.company ?? 'Company information unavailable' }}
+                </p>
+                <h2>{{ application.job?.title ?? 'Job no longer available' }}</h2>
+              </div>
+              <span class="stage-badge" [class]="'stage-badge stage-badge--' + application.stage">
+                {{ stageLabel(application.stage) }}
+              </span>
             </div>
-            <span class="stage-badge" [class]="'stage-badge stage-badge--' + application.stage">
-              {{ stageLabel(application.stage) }}
-            </span>
-          </div>
 
-          <dl class="application-meta">
-            <div>
-              <dt>Applied</dt>
-              <dd>{{ application.appliedAt | date: 'mediumDate' }}</dd>
-            </div>
-            <div>
-              <dt>Last updated</dt>
-              <dd>{{ application.updatedAt | date: 'mediumDate' }}</dd>
-            </div>
-          </dl>
+            <dl class="application-meta">
+              <div>
+                <dt>Applied</dt>
+                <dd>{{ application.appliedAt | date: 'mediumDate' }}</dd>
+              </div>
+              <div>
+                <dt>Last updated</dt>
+                <dd>{{ application.updatedAt | date: 'mediumDate' }}</dd>
+              </div>
+            </dl>
 
-          @if (application.coverNote) {
-            <p class="cover-note">{{ application.coverNote }}</p>
-          }
+            @if (application.coverNote) {
+              <p class="cover-note">{{ application.coverNote }}</p>
+            }
 
-          <footer class="application-actions">
-            <a class="primary-button" [routerLink]="['/candidate/applications', application.id]">
-              View details
-            </a>
-            <app-application-withdrawal [application]="application" />
-          </footer>
-        </article>
-      }
-    </div>
+            <footer class="application-actions">
+              <a
+                class="primary-button"
+                [routerLink]="['/candidate/applications', application.id]"
+                [queryParams]="{ returnUrl: '/candidate/applications' }"
+              >
+                View details
+              </a>
+              <app-application-withdrawal [application]="application" />
+            </footer>
+          </article>
+        }
+      </div>
+    }
   }
 </section>

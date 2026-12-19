@@ -1,10 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApplicationWithdrawal } from '../application-withdrawal/application-withdrawal';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
+
+type ApplicationFilter = 'applied' | 'withdrawn';
+
+const ACTIVE_APPLICATION_STAGES: readonly ApplicationStage[] = [
+  'applied',
+  'screening',
+  'interview',
+  'offer',
+];
 
 function getApiMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -33,6 +42,21 @@ export class MyApplications implements OnInit {
 
   readonly pageState = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly pageError = signal('');
+  readonly applicationFilter = signal<ApplicationFilter>('applied');
+  readonly filteredApplications = computed(() => {
+    const filter = this.applicationFilter();
+    const applications = this.applicationsService
+      .applications()
+      .filter((application) =>
+        filter === 'withdrawn'
+          ? application.stage === 'withdrawn'
+          : ACTIVE_APPLICATION_STAGES.includes(application.stage),
+      );
+
+    return applications
+      .slice()
+      .sort((first, second) => Date.parse(second.appliedAt) - Date.parse(first.appliedAt));
+  });
 
   ngOnInit(): void {
     this.loadApplications();
@@ -52,5 +76,16 @@ export class MyApplications implements OnInit {
 
   stageLabel(stage: ApplicationStage): string {
     return stage === 'withdrawn' ? 'Withdrawn' : stage[0].toLocaleUpperCase() + stage.slice(1);
+  }
+
+  onApplicationFilterChange(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement && this.isApplicationFilter(target.value)) {
+      this.applicationFilter.set(target.value);
+    }
+  }
+
+  private isApplicationFilter(value: string): value is ApplicationFilter {
+    return value === 'applied' || value === 'withdrawn';
   }
 }

@@ -38,10 +38,10 @@ describe('JobCard', () => {
     company: null,
     createdAt: '2026-01-01T00:00:00.000Z',
   });
-  let hasAlreadyApplied: boolean;
+  let applicationIdsByJobId: Map<number, string>;
 
   beforeEach(async () => {
-    hasAlreadyApplied = false;
+    applicationIdsByJobId = new Map<number, string>();
 
     await TestBed.configureTestingModule({
       imports: [JobCard],
@@ -62,17 +62,20 @@ describe('JobCard', () => {
         {
           provide: CandidateApplicationsService,
           useValue: {
-            hasApplied: () => hasAlreadyApplied,
-            getApplicationForJob: () => (hasAlreadyApplied ? { id: 'application-7' } : null),
+            hasApplied: (jobId: number) => applicationIdsByJobId.has(jobId),
+            getApplicationForJob: (jobId: number) => {
+              const applicationId = applicationIdsByJobId.get(jobId);
+              return applicationId ? { id: applicationId } : null;
+            },
           },
         },
       ],
     }).compileComponents();
   });
 
-  function createJobCard(): ComponentFixture<JobCard> {
+  function createJobCard(job = TEST_JOB): ComponentFixture<JobCard> {
     const fixture = TestBed.createComponent(JobCard);
-    fixture.componentRef.setInput('job', TEST_JOB);
+    fixture.componentRef.setInput('job', job);
     fixture.detectChanges();
     return fixture;
   }
@@ -108,7 +111,7 @@ describe('JobCard', () => {
   });
 
   it('keeps View application pointed to the application instead of the job', async () => {
-    hasAlreadyApplied = true;
+    applicationIdsByJobId.set(TEST_JOB.id, 'application-7');
     const fixture = createJobCard();
     const compiled = fixture.nativeElement as HTMLElement;
     const applicationLink = compiled.querySelector<HTMLAnchorElement>('.application-action a');
@@ -118,8 +121,35 @@ describe('JobCard', () => {
     applicationLink?.click();
     await fixture.whenStable();
 
-    expect(router.url).toBe('/candidate/applications/application-7');
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['candidate', 'applications', 'application-7']);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
     fixture.destroy();
+  });
+
+  it('uses the application associated with each job', async () => {
+    applicationIdsByJobId.set(7, 'application-7');
+    applicationIdsByJobId.set(8, 'application-8');
+    const router = TestBed.inject(Router);
+    const firstJobFixture = createJobCard({ ...TEST_JOB, id: 7 });
+    const firstCompiled = firstJobFixture.nativeElement as HTMLElement;
+
+    firstCompiled.querySelector<HTMLAnchorElement>('.application-action a')?.click();
+    await firstJobFixture.whenStable();
+    expect(router.parseUrl(router.url).root.children['primary']?.segments[2]?.path).toBe(
+      'application-7',
+    );
+    firstJobFixture.destroy();
+
+    const secondJobFixture = createJobCard({ ...TEST_JOB, id: 8 });
+    const secondCompiled = secondJobFixture.nativeElement as HTMLElement;
+    secondCompiled.querySelector<HTMLAnchorElement>('.application-action a')?.click();
+    await secondJobFixture.whenStable();
+    expect(router.parseUrl(router.url).root.children['primary']?.segments[2]?.path).toBe(
+      'application-8',
+    );
+    secondJobFixture.destroy();
   });
 
   it('keeps Apply now pointed to the application flow', async () => {

@@ -1,7 +1,7 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, tap } from 'rxjs';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { JobSummary } from '../../../../jobs/job.models';
@@ -31,12 +31,18 @@ const TEST_JOB: JobSummary = {
   closedReason: null,
 };
 
-function createApplication(stage: ApplicationStage): CandidateApplication {
+function createApplication(
+  stage: ApplicationStage,
+  id = 'application-8',
+  appliedAt = '2026-12-10T00:00:00.000Z',
+  updatedAt = appliedAt,
+  jobTitle = TEST_JOB.title,
+): CandidateApplication {
   return {
-    id: 'application-8',
+    id,
     stage,
-    appliedAt: '2026-12-10T00:00:00.000Z',
-    updatedAt: '2026-12-10T00:00:00.000Z',
+    appliedAt,
+    updatedAt,
     coverNote: '',
     resume: {
       id: 'resume-1',
@@ -46,7 +52,7 @@ function createApplication(stage: ApplicationStage): CandidateApplication {
       url: '/resumes/resume.pdf',
     },
     offerSalary: null,
-    job: TEST_JOB,
+    job: { ...TEST_JOB, title: jobTitle },
     stageHistory: [{ stage, at: '2026-12-10T00:00:00.000Z' }],
     interviews: [],
   };
@@ -58,11 +64,13 @@ describe('MyApplications', () => {
     applicationId: string;
     response: Subject<CandidateApplication>;
   }>;
+  let loadRequestCount: number;
   let fixture: ComponentFixture<MyApplications>;
 
   beforeEach(async () => {
     applicationsState = signal([createApplication('applied')]);
     withdrawalRequests = [];
+    loadRequestCount = 0;
 
     await TestBed.configureTestingModule({
       imports: [MyApplications],
@@ -77,7 +85,10 @@ describe('MyApplications', () => {
           provide: CandidateApplicationsService,
           useValue: {
             applications: applicationsState.asReadonly(),
-            loadMyApplications: () => of(applicationsState()),
+            loadMyApplications: () => {
+              loadRequestCount += 1;
+              return of(applicationsState());
+            },
             withdrawApplication: (applicationId: string): Observable<CandidateApplication> => {
               const response = new Subject<CandidateApplication>();
               withdrawalRequests.push({ applicationId, response });
@@ -98,16 +109,162 @@ describe('MyApplications', () => {
   });
 
   function renderApplications(stage: ApplicationStage = 'applied'): HTMLElement {
-    applicationsState.set([createApplication(stage)]);
+    return renderApplicationList([createApplication(stage)]);
+  }
+
+  function renderApplicationList(applications: CandidateApplication[]): HTMLElement {
+    applicationsState.set(applications);
     fixture = TestBed.createComponent(MyApplications);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
+  }
+
+  function selectApplicationFilter(compiled: HTMLElement, value: string): void {
+    const filter = compiled.querySelector<HTMLSelectElement>('#application-status-filter');
+    if (!filter) {
+      throw new Error('The application status filter was not rendered.');
+    }
+
+    filter.value = value;
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
   }
 
   function openWithdrawalDialog(compiled: HTMLElement): void {
     compiled.querySelector<HTMLButtonElement>('.text-button')?.click();
     fixture.detectChanges();
   }
+
+  it('defaults to active applications and includes all active stages', () => {
+    const compiled = renderApplicationList([
+      createApplication('applied', 'applied'),
+      createApplication('screening', 'screening'),
+      createApplication('interview', 'interview'),
+      createApplication('offer', 'offer'),
+      createApplication('hired', 'hired'),
+      createApplication('rejected', 'rejected'),
+      createApplication('withdrawn', 'withdrawn'),
+    ]);
+
+    const filter = compiled.querySelector<HTMLSelectElement>('#application-status-filter');
+    const visibleStages = Array.from(compiled.querySelectorAll('.stage-badge')).map((badge) =>
+      badge.textContent?.trim().toLowerCase(),
+    );
+
+    expect(filter?.value).toBe('applied');
+    expect(Array.from(filter?.options ?? []).map((option) => option.textContent?.trim())).toEqual([
+      'Applied',
+      'Withdrawn',
+    ]);
+    expect(visibleStages).toEqual(['applied', 'screening', 'interview', 'offer']);
+    fixture.destroy();
+  });
+
+  it('switches filters without reloading and shows status-specific empty states', () => {
+    const compiled = renderApplicationList([createApplication('applied')]);
+
+    expect(compiled.querySelectorAll('.application-card')).toHaveLength(1);
+    selectApplicationFilter(compiled, 'withdrawn');
+    expect(compiled.querySelectorAll('.application-card')).toHaveLength(0);
+    expect(compiled.querySelector('.empty-state')?.textContent).toContain(
+      'No withdrawn applications.',
+    );
+
+    selectApplicationFilter(compiled, 'applied');
+    expect(compiled.querySelectorAll('.application-card')).toHaveLength(1);
+    expect(loadRequestCount).toBe(1);
+    fixture.destroy();
+
+    const emptyCompiled = renderApplicationList([]);
+    expect(emptyCompiled.querySelector('.empty-state')?.textContent).toContain(
+      'No active applications yet.',
+    );
+    expect(emptyCompiled.querySelector('.empty-state a')?.textContent?.trim()).toBe('Browse jobs');
+    fixture.destroy();
+  });
+
+  it('links each application card to its own detail ID with list return context', () => {
+    const compiled = renderApplicationList([
+      createApplication('applied', 'application-first'),
+      createApplication('screening', 'application-second'),
+    ]);
+    const router = TestBed.inject(Router);
+    const links = Array.from(
+      compiled.querySelectorAll<HTMLAnchorElement>('.application-actions .primary-button'),
+    );
+
+    expect(
+      links.map((link) => {
+        const url = router.parseUrl(link.getAttribute('href') ?? '');
+        return {
+          applicationId: url.root.children['primary']?.segments[2]?.path,
+          returnUrl: url.queryParams['returnUrl'],
+        };
+      }),
+    ).toEqual([
+      { applicationId: 'application-first', returnUrl: '/candidate/applications' },
+      { applicationId: 'application-second', returnUrl: '/candidate/applications' },
+    ]);
+    fixture.destroy();
+  });
+
+  it('sorts both filters by original application date without mutating source state', () => {
+    const applications = [
+      createApplication(
+        'screening',
+        'active-older',
+        '2026-10-10T00:00:00.000Z',
+        '2026-12-10T00:00:00.000Z',
+        'Older active',
+      ),
+      createApplication(
+        'applied',
+        'active-newer',
+        '2026-12-10T00:00:00.000Z',
+        '2026-10-10T00:00:00.000Z',
+        'Newer active',
+      ),
+      createApplication(
+        'withdrawn',
+        'withdrawn-older',
+        '2026-09-10T00:00:00.000Z',
+        '2026-12-15T00:00:00.000Z',
+        'Older withdrawn',
+      ),
+      createApplication(
+        'withdrawn',
+        'withdrawn-newer',
+        '2026-11-10T00:00:00.000Z',
+        '2026-09-15T00:00:00.000Z',
+        'Newer withdrawn',
+      ),
+    ];
+    const compiled = renderApplicationList(applications);
+    const visibleTitles = (): string[] =>
+      Array.from(compiled.querySelectorAll('.application-heading h2')).map(
+        (heading) => heading.textContent?.trim() ?? '',
+      );
+
+    expect(visibleTitles()).toEqual(['Newer active', 'Older active']);
+    expect(applicationsState()).toBe(applications);
+
+    applicationsState.update((currentApplications) =>
+      currentApplications.map((application) =>
+        application.id === 'active-older'
+          ? {
+              ...application,
+              stage: 'withdrawn',
+              updatedAt: '2026-12-31T00:00:00.000Z',
+            }
+          : application,
+      ),
+    );
+    fixture.detectChanges();
+    selectApplicationFilter(compiled, 'withdrawn');
+
+    expect(visibleTitles()).toEqual(['Newer withdrawn', 'Older active', 'Older withdrawn']);
+    fixture.destroy();
+  });
 
   it('opens the confirmation dialog without making an API request', () => {
     const compiled = renderApplications();
@@ -152,6 +309,8 @@ describe('MyApplications', () => {
     fixture.detectChanges();
 
     expect(applicationsState()[0].stage).toBe('withdrawn');
+    expect(compiled.querySelectorAll('.application-card')).toHaveLength(0);
+    selectApplicationFilter(compiled, 'withdrawn');
     expect(compiled.querySelector('.stage-badge')?.textContent?.trim()).toBe('Withdrawn');
     expect(compiled.querySelector('.text-button')).toBeNull();
     expect(compiled.querySelector('.withdrawal-dialog')).toBeNull();

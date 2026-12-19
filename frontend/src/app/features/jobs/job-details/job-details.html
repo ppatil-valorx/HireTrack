@@ -26,12 +26,20 @@
           <div>
             <p class="company">{{ state.job.company }}</p>
             <h1>{{ state.job.title }}</h1>
-            <p class="job-summary">
-              <ul class="skill-list">
-              {{ state.job.location }} · {{ formatJobType(state.job.type) }} ·
-              {{ state.job.experienceLevel }}
-              </ul>
-            
+            <p class="job-summary"></p>
+            <ul class="skill-list">
+              {{
+                state.job.location
+              }}
+              ·
+              {{
+                formatJobType(state.job.type)
+              }}
+              ·
+              {{
+                state.job.experienceLevel
+              }}
+            </ul>
           </div>
           <p class="salary-range">{{ formatSalary(state.job) }} <span>per year</span></p>
         </header>
@@ -41,7 +49,11 @@
             @if (candidateApplications.hasApplied(state.job.id)) {
               <!-- <p class="applied-message">You have already applied for this role.</p> -->
               @if (candidateApplications.getApplicationForJob(state.job.id); as application) {
-                <a class="primary-button" [routerLink]="['/candidate/applications', application.id]">
+                <a
+                  class="primary-button"
+                  [routerLink]="['/candidate/applications', application.id]"
+                  [queryParams]="{ returnUrl: '/jobs/' + state.job.id }"
+                >
                   View application
                 </a>
               } @else {
@@ -50,7 +62,12 @@
                 </a>
               }
             } @else {
-              <button type="button" class="primary-button" id="apply-now" (click)="applyForJob(state.job.id)">
+              <button
+                type="button"
+                class="primary-button"
+                id="apply-now"
+                (click)="applyForJob(state.job.id)"
+              >
                 Apply now
               </button>
             }
@@ -89,7 +106,6 @@
             </ul>
           </section>
         }
-
       </article>
     }
   }
