@@ -1,0 +1,289 @@
+:host {
+  position: relative;
+  z-index: 20;
+  display: block;
+}
+
+.app-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.8rem 1.5rem;
+  overflow: visible;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.app-name {
+  flex: 0 0 auto;
+  color: #1d4ed8;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.main-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  color: #334155;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1.5px solid #1d61b6;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.nav-link:hover {
+  background: #c5d5ff;
+  color: #ffffff;
+}
+
+.nav-link.is-active {
+  background: #cce6fd;
+  color: #1d4ed8;
+}
+
+.account-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.account-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1.5px solid #1d61b6;
+  color: #334155;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.account-toggle:hover,
+.account-toggle[aria-expanded='true'],
+.account-route-active .account-toggle {
+  border-color: #1d4ed8;
+  background: #cae6ff;
+  color: #1d4ed8;
+}
+
+.account-toggle:focus-visible,
+.nav-link:focus-visible,
+.account-menu-item:focus-visible,
+.logout-confirmation button:focus-visible,
+.app-name:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.account-avatar-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.account-chevron {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 0.15rem;
+  width: min(17rem, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 14%);
+}
+
+.account-dropdown[hidden] {
+  display: none;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.account-menu-item svg {
+  flex: 0 0 auto;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.account-menu-item:hover,
+.account-menu-item.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.account-menu-separator {
+  width: auto;
+  margin: 0.3rem 0.5rem;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.account-menu-item.logout-menu-item {
+  color: #b91c1c;
+}
+
+.account-menu-item.logout-menu-item:hover {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 55%);
+}
+
+.logout-confirmation {
+  width: min(30rem, 100%);
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+}
+
+.logout-confirmation h2,
+.logout-confirmation p {
+  margin: 0;
+}
+
+.logout-confirmation h2 {
+  color: #0f172a;
+  font-size: 1.2rem;
+}
+
+.logout-confirmation p {
+  margin-top: 0.65rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.logout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.logout-dialog-actions button {
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialog-cancel-button {
+  border-color: #cbd5e1 !important;
+  background: #ffffff;
+  color: #334155;
+}
+
+.dialog-confirm-button {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .header-actions {
+    flex: 1 1 100%;
+    gap: 0.5rem;
+  }
+
+  .main-navigation {
+    gap: 0.2rem;
+  }
+
+  .nav-link {
+    min-height: 2.4rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .logout-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .logout-dialog-actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link,
+  .account-toggle,
+  .account-menu-item {
+    transition: none;
+  }
+}

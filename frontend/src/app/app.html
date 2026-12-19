@@ -1,31 +1,8 @@
+<app-header />
 <app-loading-bar />
-<app-toast />
-
-<header class="app-header">
-  <a class="app-name" routerLink="/jobs">HireTrack</a>
-  <nav aria-label="Primary navigation">
-    <a routerLink="/jobs">Jobs</a>
-    @if (authService.isAuthenticated()) {
-      @if (authService.currentUser()?.role === 'candidate') {
-        <a routerLink="/candidate/profile">Profile</a>
-        <a routerLink="/candidate/applications">My applications</a>
-      }
-      <button
-        class="logout-button"
-        type="button"
-        aria-label="Log out of HireTrack"
-        [disabled]="isLoggingOut()"
-        (click)="logout()"
-      >
-        Logout
-      </button>
-    } @else {
-      <a routerLink="/login">Login</a>
-      <a routerLink="/register">Register</a>
-    }
-  </nav>
-</header>
 
 <main class="app-content">
   <router-outlet />
 </main>
+
+<app-toast />

@@ -1,0 +1,182 @@
+<header class="app-header">
+  <a class="app-name" routerLink="/jobs">HireTrack</a>
+
+  <div class="header-actions">
+    <nav class="main-navigation" aria-label="Primary navigation">
+      <a
+        class="nav-link"
+        routerLink="/jobs"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="navigationActiveOptions"
+      >
+        Jobs
+      </a>
+      @if (!authService.isAuthenticated()) {
+        <a
+          class="nav-link"
+          routerLink="/login"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="navigationActiveOptions"
+        >
+          Login
+        </a>
+        <a
+          class="nav-link"
+          routerLink="/register"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="navigationActiveOptions"
+        >
+          Register
+        </a>
+      }
+    </nav>
+
+    @if (authService.isAuthenticated()) {
+      <div
+        #accountMenu
+        class="account-menu"
+        routerLinkActive="account-route-active"
+        [routerLinkActiveOptions]="navigationActiveOptions"
+      >
+        <button
+          #accountMenuTrigger
+          class="account-toggle"
+          type="button"
+          [attr.aria-label]="isUserMenuOpen() ? 'Close user menu' : 'Open user menu'"
+          aria-haspopup="true"
+          aria-controls="account-dropdown"
+          [attr.aria-expanded]="isUserMenuOpen()"
+          (click)="toggleUserMenu()"
+          (keydown)="handleUserMenuTriggerKeydown($event)"
+        >
+          <svg
+            class="account-avatar-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c0-3.5 3.1-5.8 7-5.8s7 2.3 7 5.8" />
+          </svg>
+          <svg
+            class="account-chevron"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="m5 7.5 5 5 5-5" />
+          </svg>
+        </button>
+
+        <nav
+          id="account-dropdown"
+          class="account-dropdown"
+          aria-label="User account"
+          [hidden]="!isUserMenuOpen()"
+        >
+          <a
+            class="account-menu-item"
+            routerLink="/candidate/profile"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="navigationActiveOptions"
+            (click)="closeUserMenu()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c0-3.5 3.1-5.8 7-5.8s7 2.3 7 5.8" />
+            </svg>
+            <span>Profile</span>
+          </a>
+          <a
+            class="account-menu-item"
+            routerLink="/candidate/applications"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="navigationActiveOptions"
+            (click)="closeUserMenu()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M7 3.5h7l4 4v13H7z" />
+              <path d="M14 3.5v4h4M10 12h5M10 16h5" />
+            </svg>
+            <span>My Applications</span>
+          </a>
+          <hr class="account-menu-separator" />
+          <button
+            class="account-menu-item logout-menu-item"
+            type="button"
+            (click)="requestLogout()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10" />
+            </svg>
+            <span>Logout</span>
+          </button>
+        </nav>
+      </div>
+    }
+  </div>
+</header>
+
+@if (isLogoutConfirmationOpen()) {
+  <div class="dialog-backdrop" (click)="cancelLogout()">
+    <section
+      #logoutConfirmation
+      class="logout-confirmation"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="logout-confirmation-title"
+      aria-describedby="logout-confirmation-message"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="logout-confirmation-title">Are you sure you want to log out?</h2>
+      <p id="logout-confirmation-message">You will need to log in again to access your account.</p>
+      <div class="logout-dialog-actions">
+        <button
+          type="button"
+          class="dialog-cancel-button"
+          data-dialog-cancel
+          [disabled]="isLoggingOut()"
+          (click)="cancelLogout()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="dialog-confirm-button"
+          [disabled]="isLoggingOut()"
+          (click)="confirmLogout()"
+        >
+          {{ isLoggingOut() ? 'Logging out…' : 'Yes, log out' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
