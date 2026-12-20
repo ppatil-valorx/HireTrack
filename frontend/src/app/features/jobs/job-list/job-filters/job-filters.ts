@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import {
   EXPERIENCE_LEVELS,
   JOB_TYPES,
@@ -38,6 +38,16 @@ export class JobFilters {
   readonly filtersChange = output<Partial<JobFilterState>>();
   readonly reset = output<void>();
   readonly salaryError = signal('');
+  readonly hasSelectedFilters = computed(() => {
+    const filters = this.filters();
+    return (
+      filters.location.trim() !== '' ||
+      filters.type !== '' ||
+      filters.experienceLevel !== '' ||
+      filters.salaryMin !== null ||
+      filters.salaryMax !== null
+    );
+  });
 
   setLocation(location: string): void {
     this.filtersChange.emit({ location });
