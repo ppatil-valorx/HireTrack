@@ -68,9 +68,16 @@ describe('RecruiterDashboard', () => {
     expect(compiled.textContent).toContain('Angular Engineer');
     expect(compiled.textContent).toContain('Active');
     expect(compiled.textContent).toContain('Post a new job');
-    expect(compiled.querySelector<HTMLAnchorElement>('.job-actions a')?.getAttribute('href')).toBe(
-      '/jobs/10?returnUrl=%2Frecruiter',
-    );
+    expect(
+      compiled.querySelector<HTMLAnchorElement>(
+        '.job-actions a[href="/recruiter/jobs/10/applicants"]',
+      ),
+    ).not.toBeNull();
+    expect(
+      compiled.querySelector<HTMLAnchorElement>(
+        '.job-actions a[href="/jobs/10?returnUrl=%2Frecruiter"]',
+      ),
+    ).not.toBeNull();
   });
 
   it('opens close confirmation without changing the job first', () => {

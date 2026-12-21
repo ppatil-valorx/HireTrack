@@ -1,0 +1,213 @@
+<main class="applicant-details-page" aria-labelledby="applicant-details-title">
+  @let detailsState = state();
+  @switch (detailsState.status) {
+    @case ('loading') {
+      <p class="state-message" role="status">Loading applicant details…</p>
+    }
+    @case ('not-found') {
+      <section class="state-message">
+        <h1>Applicant not found</h1>
+        <p>This application is unavailable for this job or you do not have access to it.</p>
+        <a routerLink="/recruiter">Back to recruiter dashboard</a>
+      </section>
+    }
+    @case ('error') {
+      <section class="state-message error-state" role="alert">
+        <h1>Unable to load applicant details</h1>
+        <p>{{ detailsState.message }}</p>
+        <button type="button" class="primary-button" (click)="retry()">Retry</button>
+      </section>
+    }
+    @case ('loaded') {
+      <a class="back-link" [routerLink]="['/recruiter/jobs', detailsState.jobId, 'applicants']">
+        Back to applicants
+      </a>
+      <article class="details-card">
+        <header class="details-heading">
+          <div>
+            <p class="eyebrow">{{ detailsState.application.job?.title }}</p>
+            <h1 id="applicant-details-title">
+              {{ detailsState.application.candidate?.name ?? 'Candidate profile unavailable' }}
+            </h1>
+            @if (detailsState.application.candidate?.headline) {
+              <p class="headline">{{ detailsState.application.candidate?.headline }}</p>
+            }
+          </div>
+          <span class="stage-badge" [attr.data-stage]="detailsState.application.stage">
+            {{ getStageLabel(detailsState.application.stage) }}
+          </span>
+        </header>
+
+        <dl class="application-meta">
+          <div>
+            <dt>Applied</dt>
+            <dd>{{ detailsState.application.appliedAt | date: 'short' }}</dd>
+                
+
+          </div>
+          @if (detailsState.application.offerSalary !== null) {
+            <div>
+              <dt>Offered salary</dt>
+              <dd>
+                {{ detailsState.application.offerSalary | currency: 'INR' : 'symbol' : '1.0-0' }}
+              </dd>
+            </div>
+          }
+          @if (detailsState.application.rejectionReason) {
+            <div>
+              <dt>Rejection reason</dt>
+              <dd>{{ detailsState.application.rejectionReason }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (detailsState.application.candidate; as candidate) {
+          <section aria-labelledby="personal-details-title">
+            <h2 id="personal-details-title">Personal details</h2>
+            <dl class="profile-details">
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <a [href]="'mailto:' + candidate.email">{{ candidate.email }}</a>
+                </dd>
+              </div>
+              @if (candidate.phone) {
+                <div>
+                  <dt>Phone</dt>
+                  <dd>
+                    <a [href]="'tel:' + candidate.phone">{{ candidate.phone }}</a>
+                  </dd>
+                </div>
+              }
+              @if (candidate.location) {
+                <div>
+                  <dt>Location</dt>
+                  <dd>{{ candidate.location }}</dd>
+                </div>
+              }
+              <div>
+                <dt>Total experience</dt>
+                <dd>{{ candidate.totalExperienceYears }} years</dd>
+              </div>
+            </dl>
+            @if (candidate.skills.length > 0) {
+              <h3>Skills</h3>
+              <ul class="skill-list">
+                @for (skill of candidate.skills; track skill) {
+                  <li>{{ skill }}</li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section aria-labelledby="experience-title">
+            <h2 id="experience-title">Work experience</h2>
+            @if (candidate.experience.length > 0) {
+              <div class="history-list">
+                @for (experience of candidate.experience; track experience.id) {
+                  <article class="history-item">
+                    <h3>{{ experience.title }}</h3>
+                    <p class="history-subtitle">{{ experience.company }}</p>
+                    <p class="history-dates">
+                      {{ experience.startDate | date: 'mediumDate' }} –
+                      {{
+                        experience.current ? 'Present' : (experience.endDate | date: 'mediumDate')
+                      }}
+                    </p>
+                    @if (experience.description) {
+                      <p class="history-description">{{ experience.description }}</p>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="empty-message">No work experience listed.</p>
+            }
+          </section>
+
+          <section aria-labelledby="education-title">
+            <h2 id="education-title">Education</h2>
+            @if (candidate.education.length > 0) {
+              <div class="history-list">
+                @for (education of candidate.education; track education.id) {
+                  <article class="history-item">
+                    <h3>{{ education.degree }}</h3>
+                    <p class="history-subtitle">
+                      {{ education.institute }}
+                      @if (education.fieldOfStudy) {
+                        · {{ education.fieldOfStudy }}
+                      }
+                    </p>
+                    <p class="history-dates">
+                      {{ education.startYear }} – {{ education.endYear }}
+                      @if (education.grade) {
+                        · {{ education.grade }} cgpa
+                      }
+                    </p>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="empty-message">No education listed.</p>
+            }
+          </section>
+
+          <section aria-labelledby="resumes-title">
+            <h2 id="resumes-title">Resumes</h2>
+            @if (candidate.resumes.length > 0) {
+              <ul class="resume-list">
+                @for (resume of candidate.resumes; track resume.id) {
+                  <li>
+                    <a [href]="getResumeUrl(resume)" target="_blank" rel="noopener noreferrer">
+                      {{ resume.fileName }}
+                    </a>
+                    <span>Uploaded {{ resume.uploadedAt | date: 'mediumDate' }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty-message">No resume is available.</p>
+            }
+          </section>
+        } @else {
+          <p class="empty-message">The candidate profile is unavailable.</p>
+        }
+
+        <section aria-labelledby="application-materials-title">
+          <h2 id="application-materials-title">Application materials</h2>
+          @if (detailsState.application.resume; as resume) {
+            <p>
+              Submitted resume:
+              <a [href]="getResumeUrl(resume)" target="_blank" rel="noopener noreferrer">
+                {{ resume.fileName }}
+              </a>
+            </p>
+          }
+          <h3>Cover note</h3>
+          @if (detailsState.application.coverNote) {
+            <p class="cover-note">{{ detailsState.application.coverNote }}</p>
+          } @else {
+            <p class="empty-message">No cover note provided.</p>
+          }
+        </section>
+
+        @if (detailsState.application.stageHistory.length > 0) {
+          <section aria-labelledby="stage-history-title">
+            <h2 id="stage-history-title">Stage history</h2>
+            <ol class="stage-history">
+              @for (entry of detailsState.application.stageHistory; track $index) {
+                <li>
+                  <strong >{{ getStageLabel(entry.stage) }}</strong>
+                  <time [attr.datetime]="entry.at">{{ entry.at | date: 'medium' }}</time>
+                  @if (entry.note) {
+                    <p>{{ entry.note }}</p>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </article>
+    }
+  }
+</main>

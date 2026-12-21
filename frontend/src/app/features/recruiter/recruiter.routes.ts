@@ -24,6 +24,24 @@ export const recruiterRoutes: Routes = [
       import('./components/job-form/job-form').then((component) => component.JobForm),
   },
   {
+    path: 'jobs/:jobId/applicants/:applicationId',
+    canActivate: [roleGuard],
+    data: RECRUITER_ROLE_DATA,
+    loadComponent: () =>
+      import('./components/applicant-details/applicant-details').then(
+        (component) => component.ApplicantDetails,
+      ),
+  },
+  {
+    path: 'jobs/:jobId/applicants',
+    canActivate: [roleGuard],
+    data: RECRUITER_ROLE_DATA,
+    loadComponent: () =>
+      import('./components/applicant-board/applicant-board').then(
+        (component) => component.ApplicantBoard,
+      ),
+  },
+  {
     path: 'jobs/:jobId/edit',
     canActivate: [roleGuard],
     canDeactivate: [jobFormCanDeactivateGuard],

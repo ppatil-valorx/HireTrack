@@ -22,6 +22,14 @@
     @case ('loaded') {
       <article class="job-detail-card">
         <a class="back-link" [routerLink]="returnUrlTree()">← {{ returnLinkLabel() }}</a>
+        @if (canManageApplicants()) {
+          <a
+            class="secondary-button recruiter-applicants-link"
+            [routerLink]="['/recruiter/jobs', state.job.id, 'applicants']"
+          >
+            Manage applicants
+          </a>
+        }
         <header>
           <div>
             <p class="company">{{ state.job.company }}</p>

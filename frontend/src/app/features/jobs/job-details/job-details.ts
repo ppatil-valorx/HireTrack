@@ -64,6 +64,15 @@ export class JobDetails implements OnInit {
     const currentUser = this.authService.currentUser();
     return currentUser === null || currentUser.role === 'candidate';
   });
+  readonly canManageApplicants = computed(() => {
+    const currentUser = this.authService.currentUser();
+    const state = this.detailState();
+    return (
+      currentUser?.role === 'recruiter' &&
+      state.status === 'loaded' &&
+      state.job.recruiter?.id === currentUser.id
+    );
+  });
   readonly returnUrl = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => getSafeReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),

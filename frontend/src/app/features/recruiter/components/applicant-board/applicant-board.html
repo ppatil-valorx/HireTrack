@@ -1,0 +1,281 @@
+<main class="applicant-board-page" aria-labelledby="applicant-board-title">
+  @if (jobId(); as currentJobId) {
+    <a
+      class="back-link"
+      [routerLink]="['/jobs', currentJobId]"
+      [queryParams]="{ returnUrl: '/recruiter' }"
+    >
+      Back to job details
+    </a>
+  }
+
+  @if (!board() && isLoading()) {
+    <p class="state-message" role="status">Loading applicants…</p>
+  } @else if (!board() && pageError()) {
+    <div class="state-message error-state" role="alert">
+      <p>{{ pageError() }}</p>
+      <button type="button" class="primary-button" (click)="retry()">Retry</button>
+    </div>
+  } @else if (board(); as currentBoard) {
+    <header class="board-heading">
+      <div>
+        <p class="eyebrow">Applicant management</p>
+        <h1 id="applicant-board-title">{{ currentBoard.job.title }}</h1>
+        <p>Review and progress applicants through the hiring stages.</p>
+      </div>
+      <span class="total-count">{{ currentBoard.counts.total }} total applications</span>
+    </header>
+
+    @if (pageError()) {
+      <div class="inline-error" role="alert">
+        <p>{{ pageError() }}</p>
+        <button type="button" class="secondary-button" (click)="retry()">Retry</button>
+      </div>
+    }
+
+    <form class="applicant-filters" [formGroup]="filterForm" aria-label="Applicant filters">
+      <label>
+        Candidate name
+        <input
+          type="search"
+          formControlName="query"
+          placeholder="Search by name"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        Skill
+        <input
+          type="search"
+          formControlName="skill"
+          placeholder="Filter by skill"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        Minimum years of experience
+        <input
+          type="number"
+          formControlName="minExperience"
+          min="0"
+          max="60"
+          step="any"
+          [attr.aria-invalid]="filterForm.controls.minExperience.invalid"
+          aria-describedby="minimum-experience-help"
+        />
+        <!-- <span id="minimum-experience-help" class="field-help">
+          Enter a value from 0 to 60 years.
+        </span> -->
+      </label>
+      <button type="button" class="secondary-button clear-filters" (click)="clearFilters()">
+        Clear filters
+      </button>
+    </form>
+
+    @if (filterForm.controls.minExperience.touched && filterForm.controls.minExperience.invalid) {
+      <p class="field-error" role="alert">Minimum experience must be between 0 and 60 years.</p>
+    }
+    @if (filterError()) {
+      <p class="field-error" role="alert">{{ filterError() }}</p>
+    }
+
+    <p class="board-help">
+      Stage counts include all applications; filters only change which applicant cards are shown.
+      Choose a new stage on a card to move an applicant with your keyboard.
+    </p>
+    @if (isLoading() && currentBoard.data.length > 0) {
+      <p class="updating-message" role="status">Updating applicants…</p>
+    }
+    @if (currentBoard.counts.withdrawn > 0) {
+      <p class="withdrawn-note">
+        {{ currentBoard.counts.withdrawn }} withdrawn
+        {{ currentBoard.counts.withdrawn === 1 ? 'application is' : 'applications are' }}
+        not part of these six stages.
+      </p>
+    }
+
+    <div class="stage-board" aria-label="Applicants by stage">
+      @for (stage of stages; track stage.value) {
+        <section
+          class="stage-column"
+          [attr.data-stage]="stage.value"
+          [attr.aria-labelledby]="'stage-heading-' + stage.value"
+        >
+          <header class="stage-heading">
+            <h2 [id]="'stage-heading-' + stage.value">{{ stage.label }}</h2>
+            <span
+              class="stage-count"
+              [attr.aria-label]="currentBoard.counts[stage.value] + ' applicants'"
+            >
+              {{ currentBoard.counts[stage.value] }}
+            </span>
+          </header>
+
+          <div class="stage-cards">
+            @for (applicant of applicantsByStage()[stage.value]; track applicant.id) {
+              <article
+                class="applicant-card"
+                [class.is-pending]="isTransitionPending(applicant.id)"
+              >
+                <div class="applicant-card-heading">
+                  <a
+                    class="applicant-name"
+                    [routerLink]="[
+                      '/recruiter/jobs',
+                      currentBoard.job.id,
+                      'applicants',
+                      applicant.id,
+                    ]"
+                  >
+                    {{ applicant.candidate?.name ?? 'Candidate profile unavailable' }}
+                  </a>
+                  <span class="stage-badge" [attr.data-stage]="applicant.stage">
+                    {{ getStageLabel(applicant.stage) }}
+                  </span>
+                </div>
+
+                @if (applicant.candidate; as candidate) {
+                  <p class="applicant-headline">
+                    {{ candidate.headline || 'No headline provided' }}
+                  </p>
+                  @if (candidate.location) {
+                    <p class="applicant-location">{{ candidate.location }}</p>
+                  }
+                  <p class="applicant-experience">
+                    {{ candidate.totalExperienceYears | number: '1.0-1' }} years of experience
+                  </p>
+                  @if (candidate.skills.length > 0) {
+                    <ul class="skill-list" aria-label="Candidate skills">
+                      @for (skill of candidate.skills; track skill) {
+                        <li>{{ skill }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="applicant-muted">No skills listed</p>
+                  }
+                }
+
+                <p class="applied-date">Applied {{ applicant.appliedAt | date: 'mediumDate' }}</p>
+                @if (applicant.nextInterviewAt) {
+                  <p class="interview-date">
+                    Next interview {{ applicant.nextInterviewAt | date: 'medium' }}
+                  </p>
+                }
+
+                <label class="stage-selector-label">
+                  Move to
+                  <select
+                    [value]="getSelectedStage(applicant)"
+                    [disabled]="
+                      isTransitionPending(applicant.id) ||
+                      getAllowedTransitions(applicant.stage).length === 0
+                    "
+                    [attr.aria-label]="
+                      'Move ' + (applicant.candidate?.name ?? 'applicant') + ' to another stage'
+                    "
+                    (change)="onStageSelection($event, applicant)"
+                  >
+                    <option [value]="applicant.stage">{{ getStageLabel(applicant.stage) }}</option>
+                    @for (nextStage of getAllowedTransitions(applicant.stage); track nextStage) {
+                      <option [value]="nextStage">{{ getStageLabel(nextStage) }}</option>
+                    }
+                  </select>
+                </label>
+                @if (isTransitionPending(applicant.id)) {
+                  <span class="transition-status" role="status">Updating stage…</span>
+                }
+              </article>
+            } @empty {
+              <p class="stage-empty">No applicants in this stage.</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+
+  @if (pendingTransition(); as transition) {
+    <div class="dialog-backdrop" (click)="cancelStageChange()">
+      <section
+        #transitionDialog
+        class="transition-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="transition-dialog-title"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="transition-dialog-title">
+          {{ transition.toStage === 'rejected' ? 'Reject applicant?' : 'Prepare offer?' }}
+        </h2>
+        <p>
+          {{
+            transition.toStage === 'rejected'
+              ? 'Provide a reason for rejecting'
+              : 'Enter the offered salary for'
+          }}
+          {{ transition.applicantName }}.
+        </p>
+        <form [formGroup]="transitionForm" (ngSubmit)="confirmStageChange()">
+          @if (transition.toStage === 'rejected') {
+            <label for="rejection-reason">Rejection reason</label>
+            <textarea
+              #transitionField
+              id="rejection-reason"
+              rows="4"
+              maxlength="300"
+              [formControl]="transitionForm.controls.reason"
+              [attr.aria-invalid]="
+                transitionForm.controls.reason.touched && transitionForm.controls.reason.invalid
+              "
+              aria-describedby="rejection-reason-help"
+            ></textarea>
+            <span id="rejection-reason-help" class="field-help">
+              Enter 5–300 non-whitespace characters.
+            </span>
+            @if (transitionForm.controls.reason.touched && transitionForm.controls.reason.invalid) {
+              <p class="field-error" role="alert">
+                The reason must contain between 5 and 300 non-whitespace characters.
+              </p>
+            }
+          } @else {
+            <label for="offer-salary">Offer salary (INR)</label>
+            <input
+              #transitionField
+              id="offer-salary"
+              type="number"
+              min="1"
+              max="100000000"
+              step="1"
+              [formControl]="transitionForm.controls.offerSalary"
+              [attr.aria-invalid]="
+                transitionForm.controls.offerSalary.touched &&
+                transitionForm.controls.offerSalary.invalid
+              "
+              aria-describedby="offer-salary-help"
+            />
+            <span id="offer-salary-help" class="field-help">
+              Enter a whole-number salary from ₹1 to ₹100,000,000.
+            </span>
+            @if (
+              transitionForm.controls.offerSalary.touched &&
+              transitionForm.controls.offerSalary.invalid
+            ) {
+              <p class="field-error" role="alert">
+                Enter a whole-number salary from ₹1 to ₹100,000,000.
+              </p>
+            }
+          }
+          <div class="dialog-actions">
+            <button type="button" class="secondary-button" (click)="cancelStageChange()">
+              Cancel
+            </button>
+            <button type="submit" class="primary-button">
+              {{ transition.toStage === 'rejected' ? 'Confirm rejection' : 'Move to offer' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</main>

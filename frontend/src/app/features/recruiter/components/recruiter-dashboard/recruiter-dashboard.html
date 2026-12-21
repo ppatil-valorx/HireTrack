@@ -72,6 +72,9 @@
               </div>
             </dl>
             <div class="job-actions" role="cell">
+              <a class="secondary-button" [routerLink]="['/recruiter/jobs', job.id, 'applicants']">
+                View applicants ({{ job.applicantCounts.total }})
+              </a>
               <a
                 class="secondary-button"
                 [routerLink]="['/jobs', job.id]"
