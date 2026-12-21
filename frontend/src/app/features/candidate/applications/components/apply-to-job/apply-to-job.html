@@ -1,5 +1,5 @@
 <section class="application-page" aria-labelledby="apply-title">
-  <a class="back-link" [routerLink]="job() ? ['/jobs', job()!.id] : '/jobs'">Back to job details</a>
+  <a class="back-link" [routerLink]="listingReturnUrl()">Back to job listings</a>
 
   @if (jobState() === 'loading' || profileState() === 'loading') {
     <p class="state-message" role="status">Preparing your application…</p>
@@ -7,7 +7,7 @@
     <div class="state-message error-state" role="alert">
       <h1>Unable to load this job</h1>
       <p>The job may no longer be available.</p>
-      <a routerLink="/jobs">Back to Jobs</a>
+      <a [routerLink]="listingReturnUrl()">Back to job listings</a>
     </div>
   } @else if (profileState() === 'error') {
     <div class="state-message error-state" role="alert">
@@ -38,8 +38,8 @@
       <section class="eligibility-card" aria-labelledby="eligibility-title">
         <h2 id="eligibility-title">Complete your profile to apply</h2>
         <p>
-          Your profile is {{ profileService.profile()?.completeness.percent ?? 0 }}% complete.
-          The backend requires at least 70%.
+          Your profile is {{ profileService.profile()?.completeness.percent ?? 0 }}% complete. The
+          backend requires at least 70%.
         </p>
         @if (profileService.profile()?.completeness.missing; as missingItems) {
           @if (missingItems.length > 0) {
@@ -53,7 +53,7 @@
         <a
           class="primary-button"
           [routerLink]="['/candidate/profile']"
-          [queryParams]="{ returnUrl: '/candidate/apply/' + currentJob.id }"
+          [queryParams]="{ returnUrl: getApplyReturnUrl(currentJob.id) }"
         >
           Complete profile
         </a>
@@ -70,7 +70,7 @@
         <a
           class="primary-button"
           [routerLink]="['/candidate/profile']"
-          [queryParams]="{ returnUrl: '/candidate/apply/' + currentJob.id }"
+          [queryParams]="{ returnUrl: getApplyReturnUrl(currentJob.id) }"
         >
           Upload resume
         </a>
@@ -82,10 +82,14 @@
           <select id="application-resume" formControlName="resumeId" required>
             <option value="" disabled>Select an uploaded resume</option>
             @for (resume of profileService.profile()?.resumes ?? []; track resume.id) {
-              <option [value]="resume.id">{{ resume.fileName }} · {{ resume.size / 1024 | number: '1.0-0' }} KB</option>
+              <option [value]="resume.id">
+                {{ resume.fileName }} · {{ resume.size / 1024 | number: '1.0-0' }} KB
+              </option>
             }
           </select>
-          @if (applicationForm.controls.resumeId.invalid && applicationForm.controls.resumeId.touched) {
+          @if (
+            applicationForm.controls.resumeId.invalid && applicationForm.controls.resumeId.touched
+          ) {
             <small class="field-error">Select one of your uploaded resumes.</small>
           }
         </div>
@@ -112,7 +116,8 @@
         }
 
         <p class="privacy-note">
-          Your selected resume will be shared with {{ currentJob.company }}. You can apply only once.
+          Your selected resume will be shared with {{ currentJob.company }}. You can apply only
+          once.
         </p>
         <button type="submit" class="primary-button" [disabled]="isSubmitting()">
           {{ isSubmitting() ? 'Submitting…' : 'Submit application' }}

@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, tap } from 'rxjs';
 import { ApplicationWithdrawal } from '../application-withdrawal/application-withdrawal';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
@@ -39,6 +41,7 @@ function getApiMessage(error: unknown, fallback: string): string {
 })
 export class MyApplications implements OnInit {
   readonly applicationsService = inject(CandidateApplicationsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly pageState = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly pageError = signal('');
@@ -65,13 +68,18 @@ export class MyApplications implements OnInit {
   loadApplications(forceRefresh = false): void {
     this.pageState.set('loading');
     this.pageError.set('');
-    this.applicationsService.loadMyApplications(forceRefresh).subscribe({
-      next: () => this.pageState.set('loaded'),
-      error: (error: unknown) => {
-        this.pageError.set(getApiMessage(error, 'Your applications could not be loaded.'));
-        this.pageState.set('error');
-      },
-    });
+    this.applicationsService
+      .loadMyApplications(forceRefresh)
+      .pipe(
+        tap(() => this.pageState.set('loaded')),
+        catchError((error: unknown) => {
+          this.pageError.set(getApiMessage(error, 'Your applications could not be loaded.'));
+          this.pageState.set('error');
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
   }
 
   stageLabel(stage: ApplicationStage): string {

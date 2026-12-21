@@ -1,11 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { combineLatest, catchError, distinctUntilChanged, map, of, startWith, Subject, switchMap } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  combineLatest,
+  catchError,
+  distinctUntilChanged,
+  EMPTY,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+} from 'rxjs';
 import { JobService } from '../job.service';
 import { JobDetail } from '../job.models';
+import { getJobApplyUrl, getJobDetailsUrl, getSafeReturnUrl } from '../job-navigation';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
 
@@ -46,12 +57,30 @@ export class JobDetails implements OnInit {
   private readonly jobService = inject(JobService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly candidateApplications = inject(CandidateApplicationsService);
   private readonly retryRequests = new Subject<void>();
   readonly canShowApplyAction = computed(() => {
     const currentUser = this.authService.currentUser();
     return currentUser === null || currentUser.role === 'candidate';
   });
+  readonly returnUrl = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => getSafeReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),
+    ),
+    {
+      initialValue: getSafeReturnUrl(
+        this.route.snapshot.queryParamMap.get('returnUrl') ??
+          this.route.snapshot.queryParamMap.get('listingUrl'),
+      ),
+    },
+  );
+  readonly returnUrlTree = computed(() => this.router.parseUrl(this.returnUrl()));
+  readonly returnLinkLabel = computed(() =>
+    this.returnUrl().split(/[?#]/, 1)[0] === '/recruiter'
+      ? 'Back to recruiter dashboard'
+      : 'Back to job listings',
+  );
 
   readonly detailState = toSignal(
     combineLatest([
@@ -62,7 +91,7 @@ export class JobDetails implements OnInit {
       this.retryRequests.pipe(startWith(undefined)),
     ]).pipe(
       switchMap(([jobId]) => {
-        if (!jobId || !/^[1-9]\d*$/.test(jobId) ) {
+        if (!jobId || !/^[1-9]\d*$/.test(jobId)) {
           return of<JobDetailsState>({ status: 'not-found' });
         }
 
@@ -79,15 +108,21 @@ export class JobDetails implements OnInit {
         );
       }),
     ),
-    { initialValue: { status: 'loading' }  },
+    { initialValue: { status: 'loading' } },
   );
 
   ngOnInit(): void {
     if (this.authService.currentUser()?.role === 'candidate') {
-      this.candidateApplications.loadMyApplications().subscribe({
-        error: (error: unknown) =>
-          console.error('Unable to load candidate application status.', error),
-      });
+      this.candidateApplications
+        .loadMyApplications()
+        .pipe(
+          catchError((error: unknown) => {
+            console.error('Unable to load candidate application status.', error);
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
     }
   }
 
@@ -99,13 +134,15 @@ export class JobDetails implements OnInit {
     const currentUser = this.authService.currentUser();
     if (!currentUser) {
       void this.router.navigate(['/login'], {
-        queryParams: { returnUrl: `/jobs/${jobId}` },
+        queryParams: {
+          returnUrl: getJobDetailsUrl(this.router, jobId, this.returnUrl()),
+        },
       });
       return;
     }
 
     if (currentUser.role === 'candidate') {
-      void this.router.navigate(['/candidate/apply', jobId]);
+      void this.router.navigateByUrl(getJobApplyUrl(this.router, jobId, this.returnUrl()));
     }
   }
 

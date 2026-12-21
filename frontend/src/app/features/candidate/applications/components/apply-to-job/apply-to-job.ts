@@ -1,15 +1,17 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, finalize, map, tap } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { JobDetail } from '../../../../jobs/job.models';
 import { JobService } from '../../../../jobs/job.service';
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
+import { getJobApplyUrl, getSafeReturnUrl } from '../../../../jobs/job-navigation';
 
 interface ApiFailure {
   code: string;
@@ -54,7 +56,20 @@ export class ApplyToJob implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly profileService = inject(CandidateProfileService);
   private readonly applicationsService = inject(CandidateApplicationsService);
+  private readonly destroyRef = inject(DestroyRef);
 
+  readonly returnUrl = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => getSafeReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),
+    ),
+    {
+      initialValue: getSafeReturnUrl(
+        this.route.snapshot.queryParamMap.get('returnUrl') ??
+          this.route.snapshot.queryParamMap.get('listingUrl'),
+      ),
+    },
+  );
+  readonly listingReturnUrl = computed(() => this.router.parseUrl(this.returnUrl()));
   readonly job = signal<JobDetail | null>(null);
   readonly jobState = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly profileState = signal<'loading' | 'loaded' | 'error'>('loading');
@@ -70,33 +85,57 @@ export class ApplyToJob implements OnInit {
 
   private readonly jobId = Number(this.route.snapshot.paramMap.get('jobId'));
 
+  getApplyReturnUrl(jobId: number): string {
+    return getJobApplyUrl(this.router, jobId, this.returnUrl());
+  }
+
   ngOnInit(): void {
     if (!Number.isSafeInteger(this.jobId) || this.jobId < 1) {
       this.jobState.set('error');
       return;
     }
 
-    this.jobService.getJobById(this.jobId).subscribe({
-      next: (job) => {
-        this.job.set(job);
-        this.jobState.set('loaded');
-      },
-      error: () => this.jobState.set('error'),
-    });
+    this.jobService
+      .getJobById(this.jobId)
+      .pipe(
+        tap((job) => {
+          this.job.set(job);
+          this.jobState.set('loaded');
+        }),
+        catchError(() => {
+          this.jobState.set('error');
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
 
-    this.profileService.loadProfile().subscribe({
-      next: () => this.profileState.set('loaded'),
-      error: () => this.profileState.set('error'),
-    });
+    this.profileService
+      .loadProfile()
+      .pipe(
+        tap(() => this.profileState.set('loaded')),
+        catchError(() => {
+          this.profileState.set('error');
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
 
     if (this.authService.currentUser()?.role === 'candidate') {
-      this.applicationsService.loadMyApplications().subscribe({
-        error: (error: unknown) =>
-          this.submissionError.set(
-            getApiFailure(error)?.message ??
-              'Application status could not be checked. The server will still verify duplicates.',
-          ),
-      });
+      this.applicationsService
+        .loadMyApplications()
+        .pipe(
+          catchError((error: unknown) => {
+            this.submissionError.set(
+              getApiFailure(error)?.message ??
+                'Application status could not be checked. The server will still verify duplicates.',
+            );
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
     }
   }
 
@@ -130,14 +169,21 @@ export class ApplyToJob implements OnInit {
         resumeId: formValue.resumeId,
         ...(formValue.coverNote.trim() ? { coverNote: formValue.coverNote.trim() } : {}),
       })
-      .pipe(finalize(() => this.isSubmitting.set(false)))
-      .subscribe({
-        next: (application) => {
+      .pipe(
+        tap((application) => {
           this.toastService.success('Your application has been submitted.');
-          void this.router.navigate(['/candidate/applications', application.id]);
-        },
-        error: (error: unknown) => this.handleSubmissionError(error),
-      });
+          void this.router.navigate(['/candidate/applications', application.id], {
+            queryParams: { returnUrl: this.returnUrl() },
+          });
+        }),
+        catchError((error: unknown) => {
+          this.handleSubmissionError(error);
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSubmitting.set(false)),
+      )
+      .subscribe();
   }
 
   private handleSubmissionError(error: unknown): void {
@@ -145,21 +191,34 @@ export class ApplyToJob implements OnInit {
     if (failure?.code === 'PROFILE_INCOMPLETE') {
       this.submissionError.set(failure.message);
       this.profileState.set('loading');
-      this.profileService.loadProfile().subscribe({
-        next: () => this.profileState.set('loaded'),
-        error: () => this.profileState.set('error'),
-      });
+      this.profileService
+        .loadProfile()
+        .pipe(
+          tap(() => this.profileState.set('loaded')),
+          catchError(() => {
+            this.profileState.set('error');
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
       return;
     }
 
     if (failure?.code === 'ALREADY_APPLIED') {
       this.submissionError.set(failure.message);
-      this.applicationsService.loadMyApplications(true).subscribe({
-        error: () =>
-          this.submissionError.set(
-            'You have already applied, but your application details could not be refreshed.',
-          ),
-      });
+      this.applicationsService
+        .loadMyApplications(true)
+        .pipe(
+          catchError(() => {
+            this.submissionError.set(
+              'You have already applied, but your application details could not be refreshed.',
+            );
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
       return;
     }
 

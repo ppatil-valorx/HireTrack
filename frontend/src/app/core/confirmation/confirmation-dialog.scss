@@ -1,0 +1,96 @@
+:host {
+  display: contents;
+}
+
+.confirmation-backdrop {
+  position: fixed;
+  z-index: 1300;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 55%);
+}
+
+.confirmation-dialog {
+  width: min(32rem, 100%);
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+}
+
+.confirmation-dialog h2,
+.confirmation-dialog p {
+  margin: 0;
+}
+
+.confirmation-dialog h2 {
+  color: #0f172a;
+  font-size: 1.2rem;
+}
+
+#confirmation-message {
+  margin-top: 0.65rem;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.confirmation-progress,
+.confirmation-error {
+  margin-top: 0.75rem !important;
+}
+
+.confirmation-error {
+  color: #b91c1c;
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.confirmation-actions button {
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmation-cancel-button {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.confirmation-destructive-button {
+  border: 1px solid #b91c1c;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.confirmation-primary-button {
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.confirmation-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .confirmation-actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirmation-actions button {
+    width: 100%;
+  }
+}

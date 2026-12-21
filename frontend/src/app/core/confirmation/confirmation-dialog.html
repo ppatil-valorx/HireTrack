@@ -1,0 +1,41 @@
+<div class="confirmation-backdrop" (click)="requestCancel()">
+  <section
+    #dialog
+    class="confirmation-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="'confirmation-title'"
+    [attr.aria-describedby]="'confirmation-message'"
+    tabindex="-1"
+    (click)="$event.stopPropagation()"
+  >
+    <h2 id="confirmation-title">{{ title() }}</h2>
+    <p id="confirmation-message">{{ message() }}</p>
+    @if (isProcessing()) {
+      <p class="confirmation-progress" role="status">Processing…</p>
+    }
+    @if (errorMessage()) {
+      <p class="confirmation-error" role="alert">{{ errorMessage() }}</p>
+    }
+    <div class="confirmation-actions">
+      <button
+        #cancelButton
+        type="button"
+        class="confirmation-cancel-button"
+        [disabled]="isProcessing()"
+        (click)="requestCancel()"
+      >
+        {{ cancelLabel() }}
+      </button>
+      <button
+        type="button"
+        [class.confirmation-destructive-button]="isDestructive()"
+        [class.confirmation-primary-button]="!isDestructive()"
+        [disabled]="isProcessing()"
+        (click)="requestConfirm()"
+      >
+        {{ isProcessing() ? 'Processing…' : confirmLabel() }}
+      </button>
+    </div>
+  </section>
+</div>

@@ -8,7 +8,7 @@
       <div class="state-message">
         <h1>Job not found</h1>
         <p>This job may have been removed or the address may be incorrect.</p>
-        <a routerLink="/jobs">Back to job listings</a>
+        <a [routerLink]="returnUrlTree()">{{ returnLinkLabel() }}</a>
       </div>
     }
     @case ('error') {
@@ -16,12 +16,12 @@
         <h1>Unable to load this job</h1>
         <p>{{ state.message }}</p>
         <button type="button" class="primary-button" (click)="retry()">Retry</button>
-        <a routerLink="/jobs">Back to job listings</a>
+        <a [routerLink]="returnUrlTree()">{{ returnLinkLabel() }}</a>
       </div>
     }
     @case ('loaded') {
       <article class="job-detail-card">
-        <a class="back-link" routerLink="/jobs">← Back to job listings</a>
+        <a class="back-link" [routerLink]="returnUrlTree()">← {{ returnLinkLabel() }}</a>
         <header>
           <div>
             <p class="company">{{ state.job.company }}</p>

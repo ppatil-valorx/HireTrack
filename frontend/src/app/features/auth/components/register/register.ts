@@ -1,6 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RegisterRequest } from '../../../../core/auth/models/auth.models';
 import { ToastService } from '../../../../core/notifications/toast.service';
@@ -15,6 +17,7 @@ export class Register {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly registerModel: RegisterRequest = {
     name: '',
@@ -48,19 +51,25 @@ export class Register {
         : {}),
     };
 
-    this.authService.register(request).subscribe({
-      next: () => {
-        this.toastService.success('Your account has been created.');
-        void this.router.navigate(['/jobs']);
-      },
-      error: (error: unknown) => {
-        const apiError = this.authService.getStoredApiError(error);
-        this.backendError.set(apiError?.message ?? 'Unable to create your account. Please try again.');
-        this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
-        this.isProcessing.set(false);
-      },
-      complete: () => this.isProcessing.set(false),
-    });
+    this.authService
+      .register(request)
+      .pipe(
+        tap(() => {
+          this.toastService.success('Your account has been created.');
+          void this.router.navigate(['/jobs']);
+        }),
+        catchError((error: unknown) => {
+          const apiError = this.authService.getStoredApiError(error);
+          this.backendError.set(
+            apiError?.message ?? 'Unable to create your account. Please try again.',
+          );
+          this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessing.set(false)),
+      )
+      .subscribe();
   }
 
   togglePasswordVisibility(): void {

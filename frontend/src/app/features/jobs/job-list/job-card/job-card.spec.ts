@@ -73,9 +73,10 @@ describe('JobCard', () => {
     }).compileComponents();
   });
 
-  function createJobCard(job = TEST_JOB): ComponentFixture<JobCard> {
+  function createJobCard(job = TEST_JOB, returnUrl = '/jobs'): ComponentFixture<JobCard> {
     const fixture = TestBed.createComponent(JobCard);
     fixture.componentRef.setInput('job', job);
+    fixture.componentRef.setInput('returnUrl', returnUrl);
     fixture.detectChanges();
     return fixture;
   }
@@ -85,7 +86,7 @@ describe('JobCard', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const cardLink = compiled.querySelector<HTMLAnchorElement>('.job-card-hit-area');
 
-    expect(cardLink?.getAttribute('href')).toBe('/jobs/7');
+    expect(cardLink?.getAttribute('href')).toBe('/jobs/7?returnUrl=%2Fjobs');
     expect(cardLink?.tabIndex).toBe(0);
     expect(cardLink?.getAttribute('aria-label')).toBe(
       'View details for Angular Engineer at HireTrack Labs',
@@ -100,12 +101,18 @@ describe('JobCard', () => {
 
     compiled.querySelector<HTMLAnchorElement>('.job-card-hit-area')?.click();
     await fixture.whenStable();
-    expect(router.url).toBe('/jobs/7');
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['jobs', '7']);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
 
     await router.navigateByUrl('/');
     compiled.querySelector<HTMLAnchorElement>('.job-card footer a')?.click();
     await fixture.whenStable();
-    expect(router.url).toBe('/jobs/7');
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['jobs', '7']);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
     expect(compiled.querySelector('.job-card footer a')?.textContent).toContain('View details');
     fixture.destroy();
   });
@@ -160,7 +167,28 @@ describe('JobCard', () => {
     compiled.querySelector<HTMLButtonElement>('.apply-button')?.click();
     await fixture.whenStable();
 
-    expect(router.url).toBe('/candidate/apply/7');
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['candidate', 'apply', '7']);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
+    fixture.destroy();
+  });
+
+  it('preserves the full filtered listing URL when opening details or applying directly', async () => {
+    const returnUrl =
+      '/jobs?q=designer&location=Toronto&type=full-time&experienceLevel=senior&salaryMin=50000&salaryMax=120000&sort=salary&order=desc&page=3&limit=20';
+    const fixture = createJobCard(TEST_JOB, returnUrl);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+
+    compiled.querySelector<HTMLAnchorElement>('.job-card footer a')?.click();
+    await fixture.whenStable();
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(returnUrl);
+
+    await router.navigateByUrl('/');
+    compiled.querySelector<HTMLButtonElement>('.apply-button')?.click();
+    await fixture.whenStable();
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(returnUrl);
     fixture.destroy();
   });
 });

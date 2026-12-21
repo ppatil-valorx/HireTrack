@@ -2,6 +2,7 @@
   <a
     class="job-card-hit-area"
     [routerLink]="['/jobs', job().id]"
+    [queryParams]="{ returnUrl: returnUrl() }"
     [attr.aria-label]="'View details for ' + job().title + ' at ' + job().company"
   ></a>
 
@@ -12,7 +13,9 @@
     <div class="job-card-heading">
       <div>
         <h2>
-          <a [routerLink]="['/jobs', job().id]">{{ job().title }}</a>
+          <a [routerLink]="['/jobs', job().id]" [queryParams]="{ returnUrl: returnUrl() }">
+            {{ job().title }}
+          </a>
         </h2>
         <p class="company">{{ job().company }}</p>
       </div>
@@ -42,7 +45,11 @@
 
     <footer>
       <span>Posted {{ postedDate() }}</span>
-      <a [routerLink]="['/jobs', job().id]" [attr.aria-label]="'View ' + job().title">
+      <a
+        [routerLink]="['/jobs', job().id]"
+        [queryParams]="{ returnUrl: returnUrl() }"
+        [attr.aria-label]="'View ' + job().title"
+      >
         View details
       </a>
     </footer>

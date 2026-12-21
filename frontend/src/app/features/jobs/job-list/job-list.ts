@@ -8,6 +8,7 @@ import {
   combineLatest,
   debounceTime,
   distinctUntilChanged,
+  EMPTY,
   filter,
   finalize,
   map,
@@ -147,10 +148,16 @@ export class JobList implements OnInit {
   readonly filterOptionsError = signal<string | null>(null);
   readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
 
+  get currentListingUrl(): string {
+    return this.router.url;
+  }
+
   readonly filterOptions = toSignal(
     this.jobService.getFilterOptions().pipe(
       catchError((error: unknown) => {
-        this.filterOptionsError.set('Filter options could not be loaded. You can still search jobs.');
+        this.filterOptionsError.set(
+          'Filter options could not be loaded. You can still search jobs.',
+        );
         console.error('Unable to load HireTrack job filter options.', error);
         return of(EMPTY_FILTER_OPTIONS);
       }),
@@ -159,10 +166,7 @@ export class JobList implements OnInit {
   );
 
   readonly jobPage = toSignal(
-    combineLatest([
-      this.listingState$,
-      this.retryRequests.pipe(startWith(undefined)),
-    ]).pipe(
+    combineLatest([this.listingState$, this.retryRequests.pipe(startWith(undefined))]).pipe(
       switchMap(([state]) => {
         this.isLoading.set(true);
         this.loadError.set(null);
@@ -196,10 +200,16 @@ export class JobList implements OnInit {
 
   ngOnInit(): void {
     if (this.authService.currentUser()?.role === 'candidate') {
-      this.candidateApplications.loadMyApplications().subscribe({
-        error: (error: unknown) =>
-          console.error('Unable to load candidate application status.', error),
-      });
+      this.candidateApplications
+        .loadMyApplications()
+        .pipe(
+          catchError((error: unknown) => {
+            console.error('Unable to load candidate application status.', error);
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
     }
 
     this.searchControl.valueChanges
@@ -209,11 +219,10 @@ export class JobList implements OnInit {
         distinctUntilChanged(),
         withLatestFrom(this.listingState$),
         filter(([searchQuery, state]) => searchQuery !== state.searchQuery),
+        tap(([searchQuery]) => this.updateUrl({ searchQuery, page: 1 })),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(([searchQuery]) => {
-        this.updateUrl({ searchQuery, page: 1 });
-      });
+      .subscribe();
   }
 
   updateFilters(filters: Partial<JobFilterState>): void {
@@ -258,10 +267,7 @@ export class JobList implements OnInit {
     this.retryRequests.next();
   }
 
-  private updateUrl(
-    updates: Partial<JobListingState>,
-    replaceUrl = false,
-  ): void {
+  private updateUrl(updates: Partial<JobListingState>, replaceUrl = false): void {
     const nextState = { ...this.listingState(), ...updates };
     if (areListingStatesEqual(nextState, this.listingState())) {
       return;

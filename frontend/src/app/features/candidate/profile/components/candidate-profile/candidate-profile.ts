@@ -21,7 +21,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, finalize, map, merge, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, finalize, map, merge, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import {
@@ -35,10 +35,18 @@ import {
 import { CandidateProfileService } from '../../services/candidate-profile.service';
 
 type PersonalDetailsForm = FormGroup<{
+  email: FormControl<string>;
   name: FormControl<string>;
   phone: FormControl<string>;
   location: FormControl<string>;
   headline: FormControl<string>;
+}>;
+
+type CandidateProfileForm = FormGroup<{
+  personalDetails: PersonalDetailsForm;
+  skillDraft: FormControl<string>;
+  experienceEntries: FormArray<ExperienceForm>;
+  educationEntries: FormArray<EducationForm>;
 }>;
 
 type ExperienceForm = FormGroup<{
@@ -147,6 +155,7 @@ export class CandidateProfile implements OnInit {
   readonly currentDate = localDateString();
   readonly currentYear = new Date().getFullYear();
   readonly personalForm: PersonalDetailsForm = this.formBuilder.nonNullable.group({
+    email: this.formBuilder.nonNullable.control({ value: '', disabled: true }),
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(60)]],
     phone: ['', [Validators.pattern(/^\d{10}$/)]],
     location: ['', [Validators.maxLength(60)]],
@@ -154,8 +163,14 @@ export class CandidateProfile implements OnInit {
   });
   readonly experienceEntries = new FormArray<ExperienceForm>([]);
   readonly educationEntries = new FormArray<EducationForm>([]);
+  readonly skillDraft = this.formBuilder.nonNullable.control('');
+  readonly profileForm: CandidateProfileForm = new FormGroup({
+    personalDetails: this.personalForm,
+    skillDraft: this.skillDraft,
+    experienceEntries: this.experienceEntries,
+    educationEntries: this.educationEntries,
+  });
   readonly skills = signal<string[]>([]);
-  readonly skillDraft = signal('');
   readonly skillError = signal('');
   readonly profileStatus = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly profileError = signal('');
@@ -182,8 +197,11 @@ export class CandidateProfile implements OnInit {
       this.experienceEntries.valueChanges,
       this.educationEntries.valueChanges,
     )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.hasUnsavedChanges.set(true));
+      .pipe(
+        tap(() => this.hasUnsavedChanges.set(true)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
 
     this.loadProfile();
   }
@@ -191,20 +209,25 @@ export class CandidateProfile implements OnInit {
   loadProfile(): void {
     this.profileStatus.set('loading');
     this.profileError.set('');
-    this.profileService.loadProfile().subscribe({
-      next: (profile) => {
-        this.setProfileForms(profile);
-        this.profileStatus.set('loaded');
-      },
-      error: (error: unknown) => {
-        this.profileError.set(getApiMessage(error, 'Your profile could not be loaded.'));
-        this.profileStatus.set('error');
-      },
-    });
+    this.profileService
+      .loadProfile()
+      .pipe(
+        tap((profile) => {
+          this.setProfileForms(profile);
+          this.profileStatus.set('loaded');
+        }),
+        catchError((error: unknown) => {
+          this.profileError.set(getApiMessage(error, 'Your profile could not be loaded.'));
+          this.profileStatus.set('error');
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
   }
 
   addSkill(): void {
-    const skill = this.skillDraft().trim();
+    const skill = this.skillDraft.value.trim();
     this.skillError.set('');
 
     if (!skill) {
@@ -227,15 +250,8 @@ export class CandidateProfile implements OnInit {
     }
 
     this.skills.update((currentSkills) => [...currentSkills, skill]);
-    this.skillDraft.set('');
+    this.skillDraft.setValue('');
     this.hasUnsavedChanges.set(true);
-  }
-
-  updateSkillDraft(event: Event): void {
-    const input = event.currentTarget;
-    if (input instanceof HTMLInputElement) {
-      this.skillDraft.set(input.value);
-    }
   }
 
   removeSkill(skillToRemove: string): void {
@@ -281,18 +297,16 @@ export class CandidateProfile implements OnInit {
   }
 
   saveProfile(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.saveAttempted.set(true);
     this.saveError.set('');
     this.skillError.set('');
 
-    if (
-      this.personalForm.invalid ||
-      this.experienceEntries.invalid ||
-      this.educationEntries.invalid
-    ) {
-      this.personalForm.markAllAsTouched();
-      this.experienceEntries.markAllAsTouched();
-      this.educationEntries.markAllAsTouched();
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
       return;
     }
 
@@ -305,7 +319,7 @@ export class CandidateProfile implements OnInit {
     const changes = this.createProfileChanges(currentProfile);
     if (Object.keys(changes).length === 0) {
       this.hasUnsavedChanges.set(false);
-      this.personalForm.markAsPristine();
+      this.profileForm.markAsPristine();
       this.toastService.info('Your profile has no unsaved changes.');
       return;
     }
@@ -313,17 +327,20 @@ export class CandidateProfile implements OnInit {
     this.isSaving.set(true);
     this.profileService
       .updateProfile(changes)
-      .pipe(finalize(() => this.isSaving.set(false)))
-      .subscribe({
-        next: (profile) => {
+      .pipe(
+        tap((profile) => {
           this.setProfileForms(profile);
           this.saveAttempted.set(false);
           this.toastService.success('Your profile has been updated.');
-        },
-        error: (error: unknown) => {
+        }),
+        catchError((error: unknown) => {
           this.saveError.set(getApiMessage(error, 'Your profile could not be saved.'));
-        },
-      });
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSaving.set(false)),
+      )
+      .subscribe();
   }
 
   onResumeFileSelected(event: Event): void {
@@ -384,17 +401,18 @@ export class CandidateProfile implements OnInit {
             }),
           ),
         ),
-        finalize(() => this.isUploadingResume.set(false)),
-      )
-      .subscribe({
-        next: () => {
+        tap(() => {
           this.selectedResumeFile.set(null);
           this.toastService.success('Your resume has been uploaded.');
-        },
-        error: (error: unknown) => {
+        }),
+        catchError((error: unknown) => {
           this.resumeError.set(getApiMessage(error, 'Your resume could not be uploaded.'));
-        },
-      });
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isUploadingResume.set(false)),
+      )
+      .subscribe();
   }
 
   requestResumeDeletion(resumeId: string): void {
@@ -428,17 +446,18 @@ export class CandidateProfile implements OnInit {
             }),
           ),
         ),
+        tap(() => this.toastService.success('Your resume has been deleted.')),
+        catchError((error: unknown) => {
+          this.resumeError.set(getApiMessage(error, 'Your resume could not be deleted.'));
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           this.isDeletingResume.set(false);
           this.resumeToDelete.set(null);
         }),
       )
-      .subscribe({
-        next: () => this.toastService.success('Your resume has been deleted.'),
-        error: (error: unknown) => {
-          this.resumeError.set(getApiMessage(error, 'Your resume could not be deleted.'));
-        },
-      });
+      .subscribe();
   }
 
   formatFileSize(size: number): string {
@@ -490,6 +509,7 @@ export class CandidateProfile implements OnInit {
   private setProfileForms(profile: CandidateProfileData): void {
     this.personalForm.reset(
       {
+        email: profile.email,
         name: profile.name,
         phone: profile.phone,
         location: profile.location,
@@ -508,6 +528,8 @@ export class CandidateProfile implements OnInit {
     this.skills.set([...profile.skills]);
     this.hasUnsavedChanges.set(false);
     this.saveAttempted.set(false);
+    this.profileForm.markAsPristine();
+    this.profileForm.markAsUntouched();
   }
 
   private createExperienceForm(value?: ProfileExperience): ExperienceForm {

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   inject,
@@ -9,7 +10,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
@@ -39,6 +41,7 @@ export class ApplicationWithdrawal {
   private readonly applicationsService = inject(CandidateApplicationsService);
   private readonly toastService = inject(ToastService);
   private readonly hostElement = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly withdrawalDialog = viewChild<ElementRef<HTMLElement>>('withdrawalDialog');
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
   private readonly confirmButton = viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
@@ -92,22 +95,25 @@ export class ApplicationWithdrawal {
     setTimeout(() => this.withdrawalDialog()?.nativeElement.focus());
     this.applicationsService
       .withdrawApplication(application.id)
-      .pipe(finalize(() => this.isWithdrawing.set(false)))
-      .subscribe({
-        next: (updatedApplication) => {
+      .pipe(
+        tap((updatedApplication) => {
           this.isDialogOpen.set(false);
           this.withdrawalError.set('');
           this.toastService.success('Your application has been withdrawn.');
           this.focusAfterWithdrawal();
           this.withdrawn.emit(updatedApplication);
-        },
-        error: (error: unknown) => {
+        }),
+        catchError((error: unknown) => {
           this.withdrawalError.set(
             getApiMessage(error, 'This application could not be withdrawn.'),
           );
           setTimeout(() => this.confirmButton()?.nativeElement.focus());
-        },
-      });
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isWithdrawing.set(false)),
+      )
+      .subscribe();
   }
 
   @HostListener('document:keydown', ['$event'])

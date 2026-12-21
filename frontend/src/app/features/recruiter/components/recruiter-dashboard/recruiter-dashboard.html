@@ -1,0 +1,115 @@
+<section class="recruiter-dashboard" aria-labelledby="recruiter-dashboard-title">
+  <header class="dashboard-heading">
+    <div>
+      <p class="eyebrow">Recruiter workspace</p>
+      <h1 id="recruiter-dashboard-title">My jobs</h1>
+      <p>Manage your job postings and application deadlines.</p>
+    </div>
+    <a class="primary-button" routerLink="/recruiter/jobs/new">Post a new job</a>
+  </header>
+
+  @if (pageState() === 'loading') {
+    <p class="state-message" role="status">Loading your jobs…</p>
+  } @else if (pageState() === 'error') {
+    <div class="state-message error-state" role="alert">
+      <p>{{ pageError() }}</p>
+      <button type="button" class="primary-button" (click)="loadJobs()">Retry</button>
+    </div>
+  } @else {
+    <section class="summary-grid" aria-label="Job posting summary">
+      <article class="summary-card">
+        <span>Total jobs</span><strong>{{ jobs().length }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Active jobs</span><strong>{{ activeJobs() }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Closed jobs</span><strong>{{ closedJobs() }}</strong>
+      </article>
+      <article class="summary-card">
+        <span>Past deadline</span><strong>{{ expiredJobs() }}</strong>
+      </article>
+    </section>
+
+    @if (jobs().length === 0) {
+      <div class="state-message empty-state">
+        <h2>No jobs posted yet</h2>
+        <p>Create your first job posting to start receiving applications.</p>
+        <a class="primary-button" routerLink="/recruiter/jobs/new">Post a new job</a>
+      </div>
+    } @else {
+      <div class="job-table" role="table" aria-label="Recruiter job postings">
+        @for (job of jobs(); track job.id) {
+          <article class="job-row" role="row">
+            <div class="job-main" role="cell">
+              <div class="job-title-row">
+                <h2>{{ job.title }}</h2>
+                <span
+                  class="status-badge"
+                  [class.status-active]="job.status === 'open'"
+                  [class.status-closed]="job.status === 'closed'"
+                >
+                  {{ job.status === 'open' ? 'Active' : 'Closed' }}
+                </span>
+              </div>
+              <p>{{ job.location }} · {{ job.type }} · {{ job.experienceLevel }}</p>
+              <p class="salary">₹{{ job.salaryMin | number }} – ₹{{ job.salaryMax | number }}</p>
+            </div>
+            <dl class="job-meta" role="cell">
+              <div>
+                <dt>Apply by</dt>
+                <dd>{{ job.lastDateToApply | date: 'mediumDate' }}</dd>
+              </div>
+              @if (job.postedAt) {
+                <div>
+                  <dt>Posted</dt>
+                  <dd>{{ job.postedAt | date: 'mediumDate' }}</dd>
+                </div>
+              }
+              <div>
+                <dt>Applications</dt>
+                <dd>{{ job.applicantCounts.total }}</dd>
+              </div>
+            </dl>
+            <div class="job-actions" role="cell">
+              <a
+                class="secondary-button"
+                [routerLink]="['/jobs', job.id]"
+                [queryParams]="{ returnUrl: '/recruiter' }"
+              >
+                View details
+              </a>
+              <a class="secondary-button" [routerLink]="['/recruiter/jobs', job.id, 'edit']"
+                >Edit</a
+              >
+              @if (job.status === 'open') {
+                <button type="button" class="secondary-button" (click)="requestClose(job)">
+                  Close
+                </button>
+              } @else {
+                <button type="button" class="secondary-button" (click)="reopenJob(job)">
+                  Reopen
+                </button>
+              }
+              <button type="button" class="danger-button" (click)="requestDelete(job)">
+                Delete
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  @if (action(); as currentAction) {
+    <app-confirmation-dialog
+      [title]="actionTitle()"
+      [message]="actionMessage()"
+      [confirmLabel]="actionConfirmLabel()"
+      [isProcessing]="isActing()"
+      [errorMessage]="actionError()"
+      (cancel)="cancelAction()"
+      (confirm)="confirmAction()"
+    />
+  }
+</section>

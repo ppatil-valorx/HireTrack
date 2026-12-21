@@ -66,7 +66,7 @@
       <p class="error-message" role="alert">{{ saveError() }}</p>
     }
 
-    <form class="profile-form" (submit)="$event.preventDefault(); saveProfile()">
+    <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
       <section class="profile-section" aria-labelledby="personal-title">
         <div class="section-heading">
           <div>
@@ -75,17 +75,22 @@
           </div>
         </div>
 
-        <div class="form-grid" [formGroup]="personalForm">
+        <div class="form-grid" formGroupName="personalDetails">
           <div class="form-field">
             <label for="profile-name">Full name</label>
             <input id="profile-name" type="text" formControlName="name" autocomplete="name" />
-            @if (personalForm.controls.name.invalid && (personalForm.controls.name.touched || saveAttempted())) {
-              <small class="field-error" id="profile-name-error">Enter a name between 2 and 60 characters.</small>
+            @if (
+              personalForm.controls.name.invalid &&
+              (personalForm.controls.name.touched || saveAttempted())
+            ) {
+              <small class="field-error" id="profile-name-error"
+                >Enter a name between 2 and 60 characters.</small
+              >
             }
           </div>
           <div class="form-field">
             <label for="profile-email">Email</label>
-            <input id="profile-email" type="email" [value]="profile.email" readonly />
+            <input id="profile-email" type="email" formControlName="email" readonly />
           </div>
           <div class="form-field">
             <label for="profile-phone">Phone</label>
@@ -99,21 +104,42 @@
               aria-describedby="profile-phone-help"
             />
             <small id="profile-phone-help">Enter exactly 10 digits.</small>
-            @if (personalForm.controls.phone.invalid && (personalForm.controls.phone.touched || saveAttempted())) {
-              <small class="field-error" id="profile-phone-error">Phone must contain exactly 10 digits.</small>
+            @if (
+              personalForm.controls.phone.invalid &&
+              (personalForm.controls.phone.touched || saveAttempted())
+            ) {
+              <small class="field-error" id="profile-phone-error"
+                >Phone must contain exactly 10 digits.</small
+              >
             }
           </div>
           <div class="form-field">
             <label for="profile-location">Location</label>
-            <input id="profile-location" type="text" formControlName="location" autocomplete="address-level2" />
-            @if (personalForm.controls.location.invalid && (personalForm.controls.location.touched || saveAttempted())) {
+            <input
+              id="profile-location"
+              type="text"
+              formControlName="location"
+              autocomplete="address-level2"
+            />
+            @if (
+              personalForm.controls.location.invalid &&
+              (personalForm.controls.location.touched || saveAttempted())
+            ) {
               <small class="field-error">Location must be 60 characters or fewer.</small>
             }
           </div>
           <div class="form-field full-width">
             <label for="profile-headline">Professional headline</label>
-            <textarea id="profile-headline" rows="3" formControlName="headline" maxlength="120"></textarea>
-            @if (personalForm.controls.headline.invalid && (personalForm.controls.headline.touched || saveAttempted())) {
+            <textarea
+              id="profile-headline"
+              rows="3"
+              formControlName="headline"
+              maxlength="120"
+            ></textarea>
+            @if (
+              personalForm.controls.headline.invalid &&
+              (personalForm.controls.headline.touched || saveAttempted())
+            ) {
               <small class="field-error">Headline must be 120 characters or fewer.</small>
             }
           </div>
@@ -132,9 +158,8 @@
           <input
             id="skill-draft"
             type="text"
-            [value]="skillDraft()"
+            formControlName="skillDraft"
             maxlength="40"
-            (input)="updateSkillDraft($event)"
             (keydown.enter)="$event.preventDefault(); addSkill()"
           />
           <button type="button" class="secondary-button" (click)="addSkill()">Add skill</button>
@@ -162,7 +187,11 @@
         }
       </section>
 
-      <section class="profile-section" aria-labelledby="experience-title">
+      <section
+        class="profile-section"
+        aria-labelledby="experience-title"
+        formArrayName="experienceEntries"
+      >
         <div class="section-heading">
           <div>
             <h2 id="experience-title">Work experience</h2>
@@ -183,7 +212,7 @@
         }
         <div class="entry-list">
           @for (entry of experienceEntries.controls; track $index; let index = $index) {
-            <fieldset class="entry-card" [formGroup]="entry">
+            <fieldset class="entry-card" [formGroupName]="index">
               <legend>Experience {{ index + 1 }}</legend>
               <button
                 type="button"
@@ -196,21 +225,44 @@
               <div class="form-grid">
                 <div class="form-field">
                   <label [for]="'experience-company-' + index">Company</label>
-                  <input [id]="'experience-company-' + index" type="text" formControlName="company" maxlength="80" />
-                  @if (entry.controls.company.invalid && (entry.controls.company.touched || saveAttempted())) {
+                  <input
+                    [id]="'experience-company-' + index"
+                    type="text"
+                    formControlName="company"
+                    maxlength="80"
+                  />
+                  @if (
+                    entry.controls.company.invalid &&
+                    (entry.controls.company.touched || saveAttempted())
+                  ) {
                     <small class="field-error">Company is required (80 characters maximum).</small>
                   }
                 </div>
                 <div class="form-field">
                   <label [for]="'experience-title-' + index">Job title</label>
-                  <input [id]="'experience-title-' + index" type="text" formControlName="title" maxlength="80" />
-                  @if (entry.controls.title.invalid && (entry.controls.title.touched || saveAttempted())) {
-                    <small class="field-error">Job title is required (80 characters maximum).</small>
+                  <input
+                    [id]="'experience-title-' + index"
+                    type="text"
+                    formControlName="title"
+                    maxlength="80"
+                  />
+                  @if (
+                    entry.controls.title.invalid &&
+                    (entry.controls.title.touched || saveAttempted())
+                  ) {
+                    <small class="field-error"
+                      >Job title is required (80 characters maximum).</small
+                    >
                   }
                 </div>
                 <div class="form-field">
                   <label [for]="'experience-start-' + index">Start date</label>
-                  <input [id]="'experience-start-' + index" type="date" formControlName="startDate" [max]="currentDate" />
+                  <input
+                    [id]="'experience-start-' + index"
+                    type="date"
+                    formControlName="startDate"
+                    [max]="currentDate"
+                  />
                   @if (entry.hasError('startDateRequired') && (entry.touched || saveAttempted())) {
                     <small class="field-error">Start date is required.</small>
                   } @else if (entry.hasError('startDateInFuture')) {
@@ -220,9 +272,16 @@
                 @if (!entry.controls.current.value) {
                   <div class="form-field">
                     <label [for]="'experience-end-' + index">End date</label>
-                    <input [id]="'experience-end-' + index" type="date" formControlName="endDate" [max]="currentDate" />
+                    <input
+                      [id]="'experience-end-' + index"
+                      type="date"
+                      formControlName="endDate"
+                      [max]="currentDate"
+                    />
                     @if (entry.hasError('endDateRequired') && (entry.touched || saveAttempted())) {
-                      <small class="field-error">End date is required unless you currently work here.</small>
+                      <small class="field-error"
+                        >End date is required unless you currently work here.</small
+                      >
                     } @else if (entry.hasError('endDateInFuture')) {
                       <small class="field-error">End date cannot be in the future.</small>
                     } @else if (entry.hasError('endDateBeforeStartDate')) {
@@ -248,7 +307,9 @@
                     maxlength="1000"
                   ></textarea>
                   @if (entry.controls.description.invalid) {
-                    <small class="field-error">Description must be 1,000 characters or fewer.</small>
+                    <small class="field-error"
+                      >Description must be 1,000 characters or fewer.</small
+                    >
                   }
                 </div>
               </div>
@@ -257,7 +318,11 @@
         </div>
       </section>
 
-      <section class="profile-section" aria-labelledby="education-title">
+      <section
+        class="profile-section"
+        aria-labelledby="education-title"
+        formArrayName="educationEntries"
+      >
         <div class="section-heading">
           <div>
             <h2 id="education-title">Education</h2>
@@ -278,7 +343,7 @@
         }
         <div class="entry-list">
           @for (entry of educationEntries.controls; track $index; let index = $index) {
-            <fieldset class="entry-card" [formGroup]="entry">
+            <fieldset class="entry-card" [formGroupName]="index">
               <legend>Education {{ index + 1 }}</legend>
               <button
                 type="button"
@@ -291,39 +356,91 @@
               <div class="form-grid">
                 <div class="form-field">
                   <label [for]="'education-institute-' + index">Institute</label>
-                  <input [id]="'education-institute-' + index" type="text" formControlName="institute" maxlength="100" />
-                  @if (entry.controls.institute.invalid && (entry.controls.institute.touched || saveAttempted())) {
-                    <small class="field-error">Institute is required (100 characters maximum).</small>
+                  <input
+                    [id]="'education-institute-' + index"
+                    type="text"
+                    formControlName="institute"
+                    maxlength="100"
+                  />
+                  @if (
+                    entry.controls.institute.invalid &&
+                    (entry.controls.institute.touched || saveAttempted())
+                  ) {
+                    <small class="field-error"
+                      >Institute is required (100 characters maximum).</small
+                    >
                   }
                 </div>
                 <div class="form-field">
                   <label [for]="'education-degree-' + index">Degree</label>
-                  <input [id]="'education-degree-' + index" type="text" formControlName="degree" maxlength="80" />
-                  @if (entry.controls.degree.invalid && (entry.controls.degree.touched || saveAttempted())) {
+                  <input
+                    [id]="'education-degree-' + index"
+                    type="text"
+                    formControlName="degree"
+                    maxlength="80"
+                  />
+                  @if (
+                    entry.controls.degree.invalid &&
+                    (entry.controls.degree.touched || saveAttempted())
+                  ) {
                     <small class="field-error">Degree is required (80 characters maximum).</small>
                   }
                 </div>
                 <div class="form-field">
                   <label [for]="'education-field-' + index">Field of study</label>
-                  <input [id]="'education-field-' + index" type="text" formControlName="fieldOfStudy" maxlength="80" />
+                  <input
+                    [id]="'education-field-' + index"
+                    type="text"
+                    formControlName="fieldOfStudy"
+                    maxlength="80"
+                  />
                 </div>
                 <div class="form-field">
                   <label [for]="'education-grade-' + index">Grade</label>
-                  <input [id]="'education-grade-' + index" type="text" formControlName="grade" maxlength="20" />
+                  <input
+                    [id]="'education-grade-' + index"
+                    type="text"
+                    formControlName="grade"
+                    maxlength="20"
+                  />
                 </div>
                 <div class="form-field">
                   <label [for]="'education-start-' + index">Start year</label>
-                  <input [id]="'education-start-' + index" type="number" formControlName="startYear" min="1950" [max]="currentYear" />
-                  @if (entry.controls.startYear.invalid && (entry.controls.startYear.touched || saveAttempted())) {
-                    <small class="field-error">Enter a year from 1950 through {{ currentYear }}.</small>
+                  <input
+                    [id]="'education-start-' + index"
+                    type="number"
+                    formControlName="startYear"
+                    min="1950"
+                    [max]="currentYear"
+                  />
+                  @if (
+                    entry.controls.startYear.invalid &&
+                    (entry.controls.startYear.touched || saveAttempted())
+                  ) {
+                    <small class="field-error"
+                      >Enter a year from 1950 through {{ currentYear }}.</small
+                    >
                   }
                 </div>
                 <div class="form-field">
                   <label [for]="'education-end-' + index">End year</label>
-                  <input [id]="'education-end-' + index" type="number" formControlName="endYear" min="1950" [max]="currentYear + 6" />
-                  @if (entry.controls.endYear.invalid && (entry.controls.endYear.touched || saveAttempted())) {
-                    <small class="field-error">Enter a year from 1950 through {{ currentYear + 6 }}.</small>
-                  } @else if (entry.hasError('endYearBeforeStart') && (entry.touched || saveAttempted())) {
+                  <input
+                    [id]="'education-end-' + index"
+                    type="number"
+                    formControlName="endYear"
+                    min="1950"
+                    [max]="currentYear + 6"
+                  />
+                  @if (
+                    entry.controls.endYear.invalid &&
+                    (entry.controls.endYear.touched || saveAttempted())
+                  ) {
+                    <small class="field-error"
+                      >Enter a year from 1950 through {{ currentYear + 6 }}.</small
+                    >
+                  } @else if (
+                    entry.hasError('endYearBeforeStart') && (entry.touched || saveAttempted())
+                  ) {
                     <small class="field-error">End year cannot be before the start year.</small>
                   }
                 </div>
@@ -343,7 +460,12 @@
 
         <div class="resume-upload">
           <label for="resume-file">Choose a PDF resume</label>
-          <input id="resume-file" type="file" accept=".pdf,application/pdf" (change)="onResumeFileSelected($event)" />
+          <input
+            id="resume-file"
+            type="file"
+            accept=".pdf,application/pdf"
+            (change)="onResumeFileSelected($event)"
+          />
           @if (selectedResumeFile(); as selectedFile) {
             <p>{{ selectedFile.name }} · {{ formatFileSize(selectedFile.size) }}</p>
           }
@@ -366,16 +488,30 @@
             @for (resume of profile.resumes; track resume.id) {
               <li>
                 <div>
-                  <a [href]="profileService.getResumeUrl(resume)" target="_blank" rel="noopener">{{ resume.fileName }}</a>
-                  <span>{{ formatFileSize(resume.size) }} · Uploaded {{ resume.uploadedAt | date: 'mediumDate' }}</span>
+                  <a [href]="resume.url" target="_blank" rel="noopener">{{ resume.fileName }}</a>
+                  <span
+                    >{{ formatFileSize(resume.size) }} · Uploaded
+                    {{ resume.uploadedAt | date: 'mediumDate' }}</span
+                  >
                 </div>
                 @if (resumeToDelete() === resume.id) {
-                  <div class="resume-confirmation" role="group" [attr.aria-label]="'Confirm deleting ' + resume.fileName">
+                  <div
+                    class="resume-confirmation"
+                    role="group"
+                    [attr.aria-label]="'Confirm deleting ' + resume.fileName"
+                  >
                     <span>Delete this resume?</span>
-                    <button type="button" class="text-button" (click)="deleteResume(resume.id)" [disabled]="isDeletingResume()">
+                    <button
+                      type="button"
+                      class="text-button"
+                      (click)="deleteResume(resume.id)"
+                      [disabled]="isDeletingResume()"
+                    >
                       {{ isDeletingResume() ? 'Deleting…' : 'Delete' }}
                     </button>
-                    <button type="button" class="text-button" (click)="cancelResumeDeletion()">Keep</button>
+                    <button type="button" class="text-button" (click)="cancelResumeDeletion()">
+                      Keep
+                    </button>
                   </div>
                 } @else {
                   <button
@@ -396,8 +532,8 @@
       </section>
 
       <footer class="save-footer">
-        @if (hasPendingChanges()) {
-          <p role="status">You have unsaved profile changes or a selected resume.</p>
+        @if (hasUnsavedChanges()) {
+          <p role="status">You have unsaved profile changes.</p>
         }
         <button type="submit" class="primary-button" [disabled]="isSaving()">
           {{ isSaving() ? 'Saving…' : 'Save profile changes' }}
@@ -417,10 +553,16 @@
       aria-describedby="unsaved-dialog-description"
     >
       <h2 id="unsaved-dialog-title">Leave without saving?</h2>
-      <p id="unsaved-dialog-description">Your profile changes will be lost if you leave this page now.</p>
+      <p id="unsaved-dialog-description">
+        Your profile changes will be lost if you leave this page now.
+      </p>
       <div class="dialog-actions">
-        <button type="button" class="secondary-button" (click)="resolveUnsavedNavigation(false)">Stay on this page</button>
-        <button type="button" class="danger-button" (click)="resolveUnsavedNavigation(true)">Leave without saving</button>
+        <button type="button" class="secondary-button" (click)="resolveUnsavedNavigation(false)">
+          Stay on this page
+        </button>
+        <button type="button" class="danger-button" (click)="resolveUnsavedNavigation(true)">
+          Leave without saving
+        </button>
       </div>
     </section>
   </div>

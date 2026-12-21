@@ -1,0 +1,168 @@
+<section class="job-form-page" aria-labelledby="job-form-title">
+  <a class="back-link" routerLink="/recruiter">← Back to recruiter dashboard</a>
+
+  @if (pageState() === 'loading') {
+    <p class="state-message" role="status">Loading job details…</p>
+  } @else if (pageState() === 'error') {
+    <div class="state-message error-state" role="alert">
+      <p>{{ pageError() }}</p>
+      <button type="button" class="primary-button" (click)="loadJob()">Retry</button>
+    </div>
+  } @else {
+    <header class="page-heading">
+      <p class="eyebrow">Job management</p>
+      <h1 id="job-form-title">{{ isEdit() ? 'Edit job' : 'Post a new job' }}</h1>
+    </header>
+
+    <form class="job-form" [formGroup]="jobForm" (ngSubmit)="saveJob()">
+      @if (submitError()) {
+        <p class="error-message" role="alert">{{ submitError() }}</p>
+      }
+
+      <div class="form-grid">
+        <div class="form-field full-width">
+          <label for="job-title">Job title</label>
+          <input id="job-title" type="text" formControlName="title" maxlength="100" />
+          @if (jobForm.controls.title.touched && jobForm.controls.title.invalid) {
+            <small class="field-error">Enter a title between 3 and 100 characters.</small>
+          }
+        </div>
+
+        <div class="form-field full-width">
+          <label for="job-description">Job description</label>
+          <textarea
+            id="job-description"
+            rows="8"
+            formControlName="description"
+            maxlength="5000"
+          ></textarea>
+          @if (jobForm.controls.description.touched && jobForm.controls.description.invalid) {
+            <small class="field-error">Enter a description between 30 and 5000 characters.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="job-location">Location</label>
+          <input id="job-location" type="text" formControlName="location" maxlength="60" />
+          @if (jobForm.controls.location.touched && jobForm.controls.location.invalid) {
+            <small class="field-error">Enter a location between 2 and 60 characters.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="job-type">Job type</label>
+          <select id="job-type" formControlName="type">
+            @for (type of jobTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="experience-level">Experience level</label>
+          <select id="experience-level" formControlName="experienceLevel">
+            @for (level of experienceLevels; track level.value) {
+              <option [value]="level.value">{{ level.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="salary-min">Minimum annual salary (INR)</label>
+          <input
+            id="salary-min"
+            type="number"
+            min="0"
+            max="100000000"
+            step="1"
+            formControlName="salaryMin"
+          />
+          @if (jobForm.controls.salaryMin.touched && jobForm.controls.salaryMin.invalid) {
+            <small class="field-error">Enter a whole salary from 0 to 100,000,000.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="salary-max">Maximum annual salary (INR)</label>
+          <input
+            id="salary-max"
+            type="number"
+            min="0"
+            max="100000000"
+            step="1"
+            formControlName="salaryMax"
+          />
+          @if (
+            jobForm.controls.salaryMax.touched &&
+            (jobForm.controls.salaryMax.invalid || jobForm.hasError('salaryRangeInvalid'))
+          ) {
+            <small class="field-error">Maximum salary must be greater than minimum salary.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="last-date">Last date to apply</label>
+          <input id="last-date" type="date" [min]="minimumDate" formControlName="lastDateToApply" />
+          @if (
+            jobForm.controls.lastDateToApply.touched && jobForm.controls.lastDateToApply.invalid
+          ) {
+            <small class="field-error">Choose a valid future application date.</small>
+          }
+        </div>
+      </div>
+
+      <section class="skills-section" aria-labelledby="required-skills-title">
+        <h2 id="required-skills-title">Required skills</h2>
+        <label class="skill-input-label" for="skill-draft">Add a skill</label>
+        <div class="skill-input-row">
+          <input
+            id="skill-draft"
+            type="text"
+            [formControl]="skillDraft"
+            (keydown.enter)="$event.preventDefault(); addSkill()"
+          />
+          <button type="button" class="secondary-button" (click)="addSkill()">Add skill</button>
+        </div>
+        @if (skillError()) {
+          <small class="field-error" role="alert">{{ skillError() }}</small>
+        }
+        @if (skills().length > 0) {
+          <ul class="skill-list">
+            @for (skill of skills(); track skill) {
+              <li>
+                <span>{{ skill }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Remove ' + skill"
+                  (click)="removeSkill(skill)"
+                >
+                  ×
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="skill-empty">No required skills added.</p>
+        }
+      </section>
+
+      <div class="form-actions">
+        <a class="secondary-button" routerLink="/recruiter">Cancel</a>
+        <button type="submit" class="primary-button" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Saving…' : isEdit() ? 'Save changes' : 'Post job' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (showUnsavedDialog()) {
+    <app-confirmation-dialog
+      title="Discard unsaved changes?"
+      message="You have unsaved job changes. Discard them and leave this page?"
+      confirmLabel="Discard changes"
+      [isDestructive]="true"
+      (cancel)="resolveUnsavedNavigation(false)"
+      (confirm)="resolveUnsavedNavigation(true)"
+    />
+  }
+</section>

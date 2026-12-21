@@ -26,7 +26,8 @@
   }
   @if (candidateApplications.applicationStatusError()) {
     <p class="notice-message" role="status">
-      Application status is temporarily unavailable. The server will still check for duplicate applications.
+      Application status is temporarily unavailable. The server will still check for duplicate
+      applications.
     </p>
   }
 
@@ -80,7 +81,7 @@
       } @else {
         <div class="job-card-list">
           @for (job of jobPage().data; track job.id) {
-            <app-job-card [job]="job" />
+            <app-job-card [job]="job" [returnUrl]="currentListingUrl" />
           }
         </div>
 
@@ -106,11 +107,7 @@
           </button>
 
           <label class="page-size-control" for="job-page-size">Per page</label>
-          <select
-            id="job-page-size"
-            #pageSize
-            (change)="changePageSize(+pageSize.value)"
-          >
+          <select id="job-page-size" #pageSize (change)="changePageSize(+pageSize.value)">
             @for (size of pageSizeOptions; track size) {
               <option [value]="size" [selected]="size === listingState().limit">
                 {{ size }}

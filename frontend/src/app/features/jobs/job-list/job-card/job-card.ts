@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../../candidate/applications/services/candidate-applications.service';
 import { JobSummary, JobType, ExperienceLevel } from '../../job.models';
+import { getJobApplyUrl, getJobDetailsUrl } from '../../job-navigation';
 
 const JOB_TYPE_LABELS: Record<JobType, string> = {
   'full-time': 'Full-time',
@@ -30,13 +31,12 @@ export class JobCard {
   private readonly router = inject(Router);
 
   readonly job = input.required<JobSummary>();
+  readonly returnUrl = input('/jobs');
   readonly canShowApplyAction = computed(() => {
     const currentUser = this.authService.currentUser();
     return currentUser === null || currentUser.role === 'candidate';
   });
-  readonly hasApplied = computed(() =>
-    this.applicationsService.hasApplied(this.job().id),
-  );
+  readonly hasApplied = computed(() => this.applicationsService.hasApplied(this.job().id));
   readonly applicationId = computed(
     () => this.applicationsService.getApplicationForJob(this.job().id)?.id ?? null,
   );
@@ -53,7 +53,6 @@ export class JobCard {
 
   readonly postedDate = computed(() => {
     const postedAt = Date.parse(this.job().postedAt);
-   
 
     const elapsedDays = Math.floor((Date.now() - postedAt) / 86_400_000);
     if (elapsedDays < 30) {
@@ -88,13 +87,15 @@ export class JobCard {
 
     if (!currentUser) {
       void this.router.navigate(['/login'], {
-        queryParams: { returnUrl: `/jobs/${jobId}` },
+        queryParams: {
+          returnUrl: getJobDetailsUrl(this.router, jobId, this.returnUrl()),
+        },
       });
       return;
     }
 
     if (currentUser.role === 'candidate') {
-      void this.router.navigate(['/candidate/apply', jobId]);
+      void this.router.navigateByUrl(getJobApplyUrl(this.router, jobId, this.returnUrl()));
     }
   }
 }

@@ -80,46 +80,69 @@
           aria-label="User account"
           [hidden]="!isUserMenuOpen()"
         >
-          <a
-            class="account-menu-item"
-            routerLink="/candidate/profile"
-            routerLinkActive="is-active"
-            [routerLinkActiveOptions]="navigationActiveOptions"
-            (click)="closeUserMenu()"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-              focusable="false"
+          @if (authService.currentUser()?.role === 'recruiter') {
+            <a
+              class="account-menu-item"
+              routerLink="/recruiter"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="navigationActiveOptions"
+              (click)="closeUserMenu()"
             >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 20c0-3.5 3.1-5.8 7-5.8s7 2.3 7 5.8" />
-            </svg>
-            <span>Profile</span>
-          </a>
-          <a
-            class="account-menu-item"
-            routerLink="/candidate/applications"
-            routerLinkActive="is-active"
-            [routerLinkActiveOptions]="navigationActiveOptions"
-            (click)="closeUserMenu()"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-              focusable="false"
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M4 20V9l8-5 8 5v11M8 20v-6h8v6M8 10h.01M12 10h.01M16 10h.01" />
+              </svg>
+              <span>Recruiter dashboard</span>
+            </a>
+          }
+          @if (authService.currentUser()?.role === 'candidate') {
+            <a
+              class="account-menu-item"
+              routerLink="/candidate/profile"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="navigationActiveOptions"
+              (click)="closeUserMenu()"
             >
-              <path d="M7 3.5h7l4 4v13H7z" />
-              <path d="M14 3.5v4h4M10 12h5M10 16h5" />
-            </svg>
-            <span>My Applications</span>
-          </a>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 20c0-3.5 3.1-5.8 7-5.8s7 2.3 7 5.8" />
+              </svg>
+              <span>Profile</span>
+            </a>
+            <a
+              class="account-menu-item"
+              routerLink="/candidate/applications"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="navigationActiveOptions"
+              (click)="closeUserMenu()"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M7 3.5h7l4 4v13H7z" />
+                <path d="M14 3.5v4h4M10 12h5M10 16h5" />
+              </svg>
+              <span>My Applications</span>
+            </a>
+          }
           <hr class="account-menu-separator" />
           <button
             class="account-menu-item logout-menu-item"

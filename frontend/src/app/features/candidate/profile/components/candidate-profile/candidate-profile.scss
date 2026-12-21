@@ -188,7 +188,6 @@
   border-radius: 0.5rem;
 }
 
-.skill-entry,
 .resume-confirmation {
   display: flex;
   flex-wrap: wrap;
@@ -197,7 +196,24 @@
 }
 
 .skill-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: stretch;
+  gap: 0.65rem;
   max-width: 36rem;
+}
+
+.skill-entry input,
+.skill-entry .secondary-button {
+  min-height: 2.75rem;
+}
+
+.skill-entry input {
+  min-width: 0;
+}
+
+.skill-entry .secondary-button {
+  white-space: nowrap;
 }
 
 .skill-tags {
@@ -473,10 +489,17 @@ a:focus-visible,
     grid-column: auto;
   }
 
-  .skill-entry,
   .resume-list li {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .skill-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-entry .secondary-button {
+    width: 100%;
   }
 
   .dialog-actions {
@@ -488,4 +511,9 @@ a:focus-visible,
   .progress-fill {
     transition: none;
   }
+}
+
+.required {
+  color: red;
+  margin-left: 3px;
 }

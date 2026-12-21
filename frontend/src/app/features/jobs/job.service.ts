@@ -8,6 +8,9 @@ import {
   JobFilterOptions,
   JobListingState,
   JobPage,
+  RecruiterJob,
+  RecruiterJobPage,
+  RecruiterJobRequest,
 } from './job.models';
 
 @Injectable({
@@ -58,6 +61,54 @@ export class JobService {
 
   getFilterOptions(): Observable<JobFilterOptions> {
     return this.http.get<JobFilterOptions>(`${environment.apiBaseUrl}/meta`, {
+      context: this.createInlineErrorContext(),
+    });
+  }
+
+  getRecruiterJobs(): Observable<RecruiterJobPage> {
+    return this.http.get<RecruiterJobPage>(`${environment.apiBaseUrl}/me/jobs`, {
+      params: new HttpParams().set('status', 'all').set('page', 1).set('limit', 50),
+      context: this.createInlineErrorContext(),
+    });
+  }
+
+  createRecruiterJob(request: RecruiterJobRequest): Observable<RecruiterJob> {
+    return this.http.post<RecruiterJob>(this.apiUrl, request, {
+      context: this.createInlineErrorContext(),
+    });
+  }
+
+  updateRecruiterJob(
+    jobId: number,
+    request: Partial<RecruiterJobRequest>,
+  ): Observable<RecruiterJob> {
+    return this.http.patch<RecruiterJob>(`${this.apiUrl}/${jobId}`, request, {
+      context: this.createInlineErrorContext(),
+    });
+  }
+
+  closeRecruiterJob(jobId: number): Observable<RecruiterJob> {
+    return this.http.post<RecruiterJob>(
+      `${this.apiUrl}/${jobId}/close`,
+      {},
+      {
+        context: this.createInlineErrorContext(),
+      },
+    );
+  }
+
+  reopenRecruiterJob(jobId: number): Observable<RecruiterJob> {
+    return this.http.post<RecruiterJob>(
+      `${this.apiUrl}/${jobId}/reopen`,
+      {},
+      {
+        context: this.createInlineErrorContext(),
+      },
+    );
+  }
+
+  deleteRecruiterJob(jobId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${jobId}`, {
       context: this.createInlineErrorContext(),
     });
   }

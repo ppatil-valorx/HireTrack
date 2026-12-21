@@ -169,23 +169,30 @@ describe('ApplicationDetails withdrawal', () => {
     const compiled = await renderDetails();
     const backLink = compiled.querySelector<HTMLAnchorElement>('.back-link');
 
-    expect(backLink?.textContent?.trim()).toBe('Back to My Applications');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/candidate/applications');
-
-    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/jobs' }));
-    fixture.detectChanges();
     expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
     expect(fixture.componentInstance.returnDestination().path).toBe('/jobs');
+
+    const filteredListing =
+      '/jobs?q=designer&location=Toronto&type=full-time&sort=salary&page=3&limit=20';
+    applicationQueryParameters.next(convertToParamMap({ returnUrl: filteredListing }));
+    fixture.detectChanges();
+    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
+    expect(fixture.componentInstance.returnDestination().path).toBe(filteredListing);
 
     applicationQueryParameters.next(convertToParamMap({ returnUrl: '/jobs/15' }));
     fixture.detectChanges();
     expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
     expect(fixture.componentInstance.returnDestination().path).toBe('/jobs/15');
 
+    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/recruiter' }));
+    fixture.detectChanges();
+    expect(backLink?.textContent?.trim()).toBe('Back to recruiter dashboard');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/recruiter');
+
     applicationQueryParameters.next(convertToParamMap({ returnUrl: '//outside.example/path' }));
     fixture.detectChanges();
-    expect(backLink?.textContent?.trim()).toBe('Back to My Applications');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/candidate/applications');
+    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
+    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs');
     fixture.destroy();
   });
 

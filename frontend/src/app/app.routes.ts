@@ -11,13 +11,17 @@ export const routes: Routes = [
   },
   {
     path: 'jobs',
-    loadChildren: () =>
-      import('./features/jobs/jobs.routes').then((feature) => feature.jobsRoutes),
+    loadChildren: () => import('./features/jobs/jobs.routes').then((feature) => feature.jobsRoutes),
   },
   {
     path: 'candidate',
     loadChildren: () =>
       import('./features/candidate/candidate.routes').then((feature) => feature.candidateRoutes),
+  },
+  {
+    path: 'recruiter',
+    loadChildren: () =>
+      import('./features/recruiter/recruiter.routes').then((feature) => feature.recruiterRoutes),
   },
   {
     path: 'login',

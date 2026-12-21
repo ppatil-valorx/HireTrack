@@ -1,6 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LoginRequest } from '../../../../core/auth/models/auth.models';
 import { ToastService } from '../../../../core/notifications/toast.service';
@@ -16,6 +18,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly loginModel: LoginRequest = {
     email: '',
@@ -36,26 +39,28 @@ export class Login {
     this.backendError.set('');
     this.backendFieldErrors.set({});
 
-    this.authService.login(this.loginModel).subscribe({
-      next: () => {
-        this.toastService.success('You are signed in.');
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const isSafeInternalReturnUrl =
-          returnUrl?.startsWith('/') === true &&
-          !returnUrl.startsWith('//') &&
-          !returnUrl.includes('\\');
-        void this.router.navigateByUrl(
-          isSafeInternalReturnUrl ? returnUrl : '/jobs',
-        );
-      },
-      error: (error: unknown) => {
-        const apiError = this.authService.getStoredApiError(error);
-        this.backendError.set(apiError?.message ?? 'Unable to log in. Please try again.');
-        this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
-        this.isProcessing.set(false);
-      },
-      complete: () => this.isProcessing.set(false),
-    });
+    this.authService
+      .login(this.loginModel)
+      .pipe(
+        tap(() => {
+          this.toastService.success('You are signed in.');
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const isSafeInternalReturnUrl =
+            returnUrl?.startsWith('/') === true &&
+            !returnUrl.startsWith('//') &&
+            !returnUrl.includes('\\');
+          void this.router.navigateByUrl(isSafeInternalReturnUrl ? returnUrl : '/jobs');
+        }),
+        catchError((error: unknown) => {
+          const apiError = this.authService.getStoredApiError(error);
+          this.backendError.set(apiError?.message ?? 'Unable to log in. Please try again.');
+          this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessing.set(false)),
+      )
+      .subscribe();
   }
 
   togglePasswordVisibility(): void {
