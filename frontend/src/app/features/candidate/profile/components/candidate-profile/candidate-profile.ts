@@ -170,6 +170,8 @@ export class CandidateProfile implements OnInit {
     experienceEntries: this.experienceEntries,
     educationEntries: this.educationEntries,
   });
+  private readonly profileChangeRevision = signal(0);
+  private readonly savedProfileSnapshot = signal<CandidateProfileData | null>(null);
   readonly skills = signal<string[]>([]);
   readonly skillError = signal('');
   readonly profileStatus = signal<'loading' | 'loaded' | 'error'>('loading');
@@ -182,7 +184,20 @@ export class CandidateProfile implements OnInit {
   readonly resumeError = signal('');
   readonly resumeToDelete = signal<string | null>(null);
   readonly isDeletingResume = signal(false);
-  readonly hasUnsavedChanges = signal(false);
+  readonly hasUnsavedChanges = computed(() => {
+    this.profileChangeRevision();
+    this.skills();
+    const savedProfile = this.savedProfileSnapshot();
+    const currentProfile = this.profileService.profile();
+    if (!savedProfile || !currentProfile) {
+      return false;
+    }
+
+    const hasProfileFieldChanges = Object.keys(this.createProfileChanges(savedProfile)).length > 0;
+    const savedResumeIds = savedProfile.resumes.map((resume) => resume.id);
+    const currentResumeIds = currentProfile.resumes.map((resume) => resume.id);
+    return hasProfileFieldChanges || !areValuesEqual(currentResumeIds, savedResumeIds);
+  });
   readonly hasPendingChanges = computed(
     () => this.hasUnsavedChanges() || this.selectedResumeFile() !== null,
   );
@@ -198,7 +213,7 @@ export class CandidateProfile implements OnInit {
       this.educationEntries.valueChanges,
     )
       .pipe(
-        tap(() => this.hasUnsavedChanges.set(true)),
+        tap(() => this.profileChangeRevision.update((revision) => revision + 1)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
@@ -251,12 +266,10 @@ export class CandidateProfile implements OnInit {
 
     this.skills.update((currentSkills) => [...currentSkills, skill]);
     this.skillDraft.setValue('');
-    this.hasUnsavedChanges.set(true);
   }
 
   removeSkill(skillToRemove: string): void {
     this.skills.update((currentSkills) => currentSkills.filter((skill) => skill !== skillToRemove));
-    this.hasUnsavedChanges.set(true);
   }
 
   addExperience(): void {
@@ -265,12 +278,10 @@ export class CandidateProfile implements OnInit {
     }
 
     this.experienceEntries.push(this.createExperienceForm());
-    this.hasUnsavedChanges.set(true);
   }
 
   removeExperience(index: number): void {
     this.experienceEntries.removeAt(index);
-    this.hasUnsavedChanges.set(true);
   }
 
   setCurrentEmployment(index: number, isCurrent: boolean): void {
@@ -279,7 +290,6 @@ export class CandidateProfile implements OnInit {
     if (isCurrent) {
       entry.controls.endDate.setValue('');
     }
-    this.hasUnsavedChanges.set(true);
   }
 
   addEducation(): void {
@@ -288,12 +298,10 @@ export class CandidateProfile implements OnInit {
     }
 
     this.educationEntries.push(this.createEducationForm());
-    this.hasUnsavedChanges.set(true);
   }
 
   removeEducation(index: number): void {
     this.educationEntries.removeAt(index);
-    this.hasUnsavedChanges.set(true);
   }
 
   saveProfile(): void {
@@ -318,9 +326,14 @@ export class CandidateProfile implements OnInit {
 
     const changes = this.createProfileChanges(currentProfile);
     if (Object.keys(changes).length === 0) {
-      this.hasUnsavedChanges.set(false);
-      this.profileForm.markAsPristine();
-      this.toastService.info('Your profile has no unsaved changes.');
+      const savedResumeIds = this.savedProfileSnapshot()?.resumes.map((resume) => resume.id) ?? [];
+      const currentResumeIds = currentProfile.resumes.map((resume) => resume.id);
+      this.setProfileForms(currentProfile);
+      this.toastService.info(
+        areValuesEqual(savedResumeIds, currentResumeIds)
+          ? 'Your profile has no unsaved changes.'
+          : 'Your resume changes have already been saved.',
+      );
       return;
     }
 
@@ -331,7 +344,7 @@ export class CandidateProfile implements OnInit {
         tap((profile) => {
           this.setProfileForms(profile);
           this.saveAttempted.set(false);
-          this.toastService.success('Your profile has been updated.');
+          this.toastService.success('Your profile has been updated.', undefined, 'profile');
         }),
         catchError((error: unknown) => {
           this.saveError.set(getApiMessage(error, 'Your profile could not be saved.'));
@@ -526,7 +539,8 @@ export class CandidateProfile implements OnInit {
       this.educationEntries.push(this.createEducationForm(entry), { emitEvent: false }),
     );
     this.skills.set([...profile.skills]);
-    this.hasUnsavedChanges.set(false);
+    this.savedProfileSnapshot.set(profile);
+    this.profileChangeRevision.update((revision) => revision + 1);
     this.saveAttempted.set(false);
     this.profileForm.markAsPristine();
     this.profileForm.markAsUntouched();

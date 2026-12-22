@@ -20,7 +20,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   EMPTY,
   Subject,
@@ -45,6 +45,8 @@ import {
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ToastService } from '../../../../core/notifications/toast.service';
+import { BackButton } from '../../../../core/navigation/back-button/back-button';
+import { InterviewScheduler } from '../interview-scheduler/interview-scheduler';
 
 const PIPELINE_STAGES = ['applied', 'screening', 'interview', 'offer', 'hired'] as const;
 const MAX_OFFER_SALARY = 100_000_000;
@@ -127,12 +129,13 @@ function groupApplicants(
 
 @Component({
   selector: 'app-applicant-board',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [BackButton, DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, InterviewScheduler],
   templateUrl: './applicant-board.html',
   styleUrl: './applicant-board.scss',
 })
 export class ApplicantBoard implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly applicantsService = inject(RecruiterApplicantsService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -149,6 +152,7 @@ export class ApplicantBoard implements OnInit {
   readonly pageError = signal('');
   readonly filterError = signal('');
   readonly stageSelectionOverride = signal<StageSelectionOverride | null>(null);
+  readonly schedulingApplicant = signal<RecruiterApplicantCard | null>(null);
   readonly pendingTransition = signal<PendingStageChange | null>(null);
   readonly inFlightApplicantIds = signal<ReadonlySet<string>>(new Set());
 
@@ -250,6 +254,44 @@ export class ApplicantBoard implements OnInit {
     }
     this.stageSelectionOverride.set({ applicantId: applicant.id, stage: nextStage });
     this.requestStageChange(applicant, nextStage);
+  }
+
+  openApplicantDetails(applicant: RecruiterApplicantCard): void {
+    const jobId = this.board()?.job.id;
+    if (jobId !== undefined) {
+      void this.router.navigate(['/recruiter/jobs', jobId, 'applicants', applicant.id]);
+    }
+  }
+
+  openApplicantDetailsFromCard(event: KeyboardEvent, applicant: RecruiterApplicantCard): void {
+    if (
+      event.target !== event.currentTarget ||
+      (event.key !== 'Enter' && event.key !== ' ')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    this.openApplicantDetails(applicant);
+  }
+
+  canScheduleInterview(applicant: RecruiterApplicantCard): boolean {
+    return applicant.stage === 'interview' && !this.isTransitionPending(applicant.id);
+  }
+
+  openInterviewScheduler(event: MouseEvent, applicant: RecruiterApplicantCard): void {
+    event.stopPropagation();
+    if (this.canScheduleInterview(applicant)) {
+      this.schedulingApplicant.set(applicant);
+    }
+  }
+
+  closeInterviewScheduler(): void {
+    this.schedulingApplicant.set(null);
+  }
+
+  onInterviewScheduled(): void {
+    this.closeInterviewScheduler();
+    this.retryRequests.next();
   }
 
   getSelectedStage(applicant: RecruiterApplicantCard): ApplicationStage {

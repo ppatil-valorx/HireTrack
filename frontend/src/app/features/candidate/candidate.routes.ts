@@ -31,6 +31,15 @@ export const candidateRoutes: Routes = [
       ),
   },
   {
+    path: 'interviews',
+    canActivate: [roleGuard],
+    data: CANDIDATE_ROLE_DATA,
+    loadComponent: () =>
+      import('./interviews/components/upcoming-interviews/upcoming-interviews').then(
+        (component) => component.UpcomingInterviews,
+      ),
+  },
+  {
     path: 'applications/:applicationId',
     canActivate: [roleGuard],
     data: CANDIDATE_ROLE_DATA,

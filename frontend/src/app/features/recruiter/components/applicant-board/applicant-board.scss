@@ -234,6 +234,20 @@
   border-radius: 0.55rem;
   background: #ffffff;
   box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.applicant-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 3px 10px rgb(15 23 42 / 10%);
+}
+
+.applicant-card:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
 }
 
 .applicant-card.is-pending {
@@ -361,6 +375,32 @@
   }
 }
 
+.schedule-interview-button {
+  width: 100%;
+  min-height: 2.45rem;
+  margin-top: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #1d4ed8;
+  border-radius: 0.4rem;
+  background: #eff6ff;
+  color: #1e40af;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-interview-button:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.schedule-interview-button:disabled {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
 .transition-status {
   color: #1d4ed8;
   font-size: 0.82rem;
@@ -477,6 +517,12 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .applicant-card {
+    transition: none;
+  }
 }
 
 @media (max-width: 850px) {

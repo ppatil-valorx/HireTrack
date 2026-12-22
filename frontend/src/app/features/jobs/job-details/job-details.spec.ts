@@ -1,5 +1,7 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthUser } from '../../../core/auth/models/auth.models';
@@ -8,6 +10,9 @@ import { CandidateApplicationsService } from '../../candidate/applications/servi
 import { JobDetail } from '../job.models';
 import { JobService } from '../job.service';
 import { JobDetails } from './job-details';
+
+@Component({ template: '' })
+class TestPage {}
 
 const RECRUITER_USER: AuthUser = {
   id: 5,
@@ -50,7 +55,10 @@ describe('JobDetails', () => {
     await TestBed.configureTestingModule({
       imports: [JobDetails],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: 'candidate/apply/:id', component: TestPage },
+          { path: 'login', component: TestPage },
+        ]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -97,5 +105,30 @@ describe('JobDetails', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.recruiter-applicants-link'),
     ).toBeNull();
+  });
+
+  it('keeps the Job Details Apply now button in the existing candidate application flow', async () => {
+    currentUser.set({ ...RECRUITER_USER, role: 'candidate' });
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('#apply-now')
+      ?.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/candidate/apply/46?returnUrl=%2Frecruiter');
+  });
+
+  it('keeps guest apply attempts on Job Details routed through login', async () => {
+    currentUser.set(null);
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('#apply-now')
+      ?.click();
+    await fixture.whenStable();
+
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/login?returnUrl=%2Fjobs%2F46%3FreturnUrl%3D%252Frecruiter');
   });
 });

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { Component } from '@angular/core';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { ApplicationStage } from '../../../candidate/applications/models/application.models';
 import {
@@ -11,7 +12,11 @@ import {
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ToastService } from '../../../../core/notifications/toast.service';
+import { InterviewsService } from '../../../interviews/services/interviews.service';
 import { ApplicantBoard } from './applicant-board';
+
+@Component({ standalone: true, template: '' })
+class TestPage {}
 
 const INITIAL_STAGE: ApplicationStage = 'applied';
 
@@ -101,12 +106,19 @@ describe('ApplicantBoard', () => {
     await TestBed.configureTestingModule({
       imports: [ApplicantBoard],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: '', pathMatch: 'full', component: TestPage },
+          {
+            path: 'recruiter/jobs/:jobId/applicants/:applicationId',
+            component: TestPage,
+          },
+        ]),
         {
           provide: ActivatedRoute,
           useValue: { paramMap: routeParameters.asObservable() },
         },
         { provide: RecruiterApplicantsService, useValue: service },
+        { provide: InterviewsService, useValue: {} },
         {
           provide: ToastService,
           useValue: {
@@ -130,6 +142,58 @@ describe('ApplicantBoard', () => {
     expect(rootElement.querySelectorAll('.stage-column')).toHaveLength(6);
     expect(rootElement.textContent).toContain('Aarav Sharma');
     expect(rootElement.textContent).toContain('3 years of experience');
+  });
+
+  it('opens the matching applicant details from card click, Enter, and Space', async () => {
+    const router = TestBed.inject(Router);
+    const card = fixture.nativeElement.querySelector('.applicant-card') as HTMLElement;
+
+    card.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/recruiter/jobs/46/applicants/application-7');
+
+    router.navigateByUrl('/');
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(router.url).toBe('/recruiter/jobs/46/applicants/application-7');
+
+    router.navigateByUrl('/');
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await fixture.whenStable();
+    expect(router.url).toBe('/recruiter/jobs/46/applicants/application-7');
+  });
+
+  it('opens the existing scheduler for the card applicant without navigating', () => {
+    const applicant = createApplicant('interview');
+    fixture.componentInstance.board.set(createBoard(applicant));
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector(
+      '.schedule-interview-button',
+    ) as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-interview-scheduler')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.scheduler-dialog')?.textContent).toContain(
+      'Aarav Sharma',
+    );
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(fixture.componentInstance.schedulingApplicant()?.id).toBe('application-7');
+  });
+
+  it('keeps dropdown interaction independent from card navigation', async () => {
+    const select = fixture.nativeElement.querySelector('.applicant-card select') as HTMLSelectElement;
+    select.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    select.value = 'screening';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(fixture.componentInstance.board()?.data[0].stage).toBe('screening');
   });
 
   it('debounces name search and uses the server-side filters', async () => {

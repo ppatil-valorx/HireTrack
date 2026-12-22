@@ -1,5 +1,5 @@
 <section class="application-page" aria-labelledby="apply-title">
-  <a class="back-link" [routerLink]="listingReturnUrl()">Back to job listings</a>
+  <app-back-button class="back-link" [fallbackUrl]="listingReturnUrl()" />
 
   @if (jobState() === 'loading' || profileState() === 'loading') {
     <p class="state-message" role="status">Preparing your application…</p>
@@ -7,7 +7,6 @@
     <div class="state-message error-state" role="alert">
       <h1>Unable to load this job</h1>
       <p>The job may no longer be available.</p>
-      <a [routerLink]="listingReturnUrl()">Back to job listings</a>
     </div>
   } @else if (profileState() === 'error') {
     <div class="state-message error-state" role="alert">
@@ -95,7 +94,7 @@
         </div>
 
         <div class="form-field">
-          <label for="application-cover-note">Cover note <span>(optional)</span></label>
+          <label for="application-cover-note">Cover later <span>(optional)</span></label>
           <textarea
             id="application-cover-note"
             rows="6"

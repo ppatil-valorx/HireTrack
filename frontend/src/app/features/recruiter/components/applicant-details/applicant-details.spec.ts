@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { BehaviorSubject, of } from 'rxjs';
 import { CandidateProfileService } from '../../../candidate/profile/services/candidate-profile.service';
 import { CandidateProfile } from '../../../candidate/profile/models/candidate-profile.models';
+import { CandidateInterview } from '../../../candidate/applications/models/application.models';
 import { RecruiterApplicationDetails } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ApplicantDetails } from './applicant-details';
@@ -86,6 +87,34 @@ function createApplication(jobId = 46): RecruiterApplicationDetails {
   };
 }
 
+function createInterview(
+  id: string,
+  status: CandidateInterview['status'],
+  note: string | null,
+): CandidateInterview {
+  return {
+    id,
+    applicationId: 'application-7',
+    startAt: '2027-01-05T10:00:00.000Z',
+    endAt: '2027-01-05T10:30:00.000Z',
+    durationMinutes: 30,
+    mode: 'online',
+    location: 'https://meet.example.com/room',
+    status,
+    candidateResponse: note
+      ? { response: 'reschedule', note, at: '2027-01-01T12:00:00.000Z' }
+      : status === 'confirmed'
+        ? { response: 'confirm', note: null, at: '2027-01-01T12:00:00.000Z' }
+        : null,
+    cancelReason: null,
+    job: { id: 46, title: 'Angular Engineer', company: 'HireTrack Labs' },
+    candidate: { id: 21, name: 'Aarav Sharma' },
+    recruiter: { id: 2, name: 'Recruiter' },
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2027-01-01T12:00:00.000Z',
+  };
+}
+
 describe('ApplicantDetails', () => {
   let fixture: ComponentFixture<ApplicantDetails>;
   let routeParameters: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
@@ -137,5 +166,32 @@ describe('ApplicantDetails', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Applicant not found');
+  });
+
+  it('shows the pending reschedule badge and exact note on its interview only', () => {
+    const note = 'Could we move this to the afternoon? I have a medical appointment.';
+    application.interviews = [
+      createInterview('interview-pending', 'reschedule-requested', note),
+      createInterview('interview-scheduled', 'scheduled', null),
+    ];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Reschedule requested');
+    expect(root.textContent).toContain("Candidate's reschedule note");
+    expect(root.textContent).toContain(note);
+    expect(root.querySelectorAll('.candidate-reschedule-note')).toHaveLength(1);
+  });
+
+  it('does not show a pending warning after the request is resolved', () => {
+    application.interviews = [createInterview('interview-confirmed', 'confirmed', null)];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('confirmed');
+    expect(root.textContent).not.toContain('Reschedule requested');
+    expect(root.querySelector('.candidate-reschedule-note')).toBeNull();
   });
 });

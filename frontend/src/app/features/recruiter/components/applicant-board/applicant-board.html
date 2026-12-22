@@ -1,12 +1,9 @@
 <main class="applicant-board-page" aria-labelledby="applicant-board-title">
   @if (jobId(); as currentJobId) {
-    <a
+    <app-back-button
       class="back-link"
-      [routerLink]="['/jobs', currentJobId]"
-      [queryParams]="{ returnUrl: '/recruiter' }"
-    >
-      Back to job details
-    </a>
+      [fallbackUrl]="'/recruiter/jobs/' + currentJobId + '/details?returnUrl=%2Frecruiter'"
+    />
   }
 
   @if (!board() && isLoading()) {
@@ -116,10 +113,20 @@
               <article
                 class="applicant-card"
                 [class.is-pending]="isTransitionPending(applicant.id)"
+                tabindex="0"
+                role="group"
+                [attr.aria-label]="
+                  'Applicant card for ' +
+                  (applicant.candidate?.name ?? 'applicant') +
+                  '. Press Enter or Space to open details.'
+                "
+                (click)="openApplicantDetails(applicant)"
+                (keydown)="openApplicantDetailsFromCard($event, applicant)"
               >
                 <div class="applicant-card-heading">
                   <a
                     class="applicant-name"
+                    (click)="$event.stopPropagation()"
                     [routerLink]="[
                       '/recruiter/jobs',
                       currentBoard.job.id,
@@ -162,7 +169,7 @@
                   </p>
                 }
 
-                <label class="stage-selector-label">
+                <label class="stage-selector-label" (click)="$event.stopPropagation()">
                   Move to
                   <select
                     [value]="getSelectedStage(applicant)"
@@ -184,6 +191,22 @@
                 @if (isTransitionPending(applicant.id)) {
                   <span class="transition-status" role="status">Updating stage…</span>
                 }
+                <button
+                  type="button"
+                  class="schedule-interview-button"
+                  [disabled]="!canScheduleInterview(applicant)"
+                  [attr.aria-label]="
+                    'Schedule interview for ' + (applicant.candidate?.name ?? 'applicant')
+                  "
+                  [title]="
+                    applicant.stage === 'interview'
+                      ? 'Schedule an interview for this applicant'
+                      : 'Available when the applicant is in the Interview stage'
+                  "
+                  (click)="openInterviewScheduler($event, applicant)"
+                >
+                  Schedule interview
+                </button>
               </article>
             } @empty {
               <p class="stage-empty">No applicants in this stage.</p>
@@ -277,5 +300,14 @@
         </form>
       </section>
     </div>
+  }
+
+  @if (schedulingApplicant(); as applicant) {
+    <app-interview-scheduler
+      [applicationId]="applicant.id"
+      [applicantName]="applicant.candidate?.name ?? 'Applicant'"
+      (closed)="closeInterviewScheduler()"
+      (saved)="onInterviewScheduled()"
+    />
   }
 </main>

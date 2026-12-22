@@ -2,6 +2,7 @@ import { Component, signal, WritableSignal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { vi } from 'vitest';
 import { Observable, of, Subject, tap } from 'rxjs';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { JobSummary } from '../../../../jobs/job.models';
@@ -183,27 +184,59 @@ describe('MyApplications', () => {
     fixture.destroy();
   });
 
-  it('links each application card to its own detail ID with list return context', () => {
+  it('navigates from the card header, body, or footer to its own details', () => {
     const compiled = renderApplicationList([
       createApplication('applied', 'application-first'),
       createApplication('screening', 'application-second'),
     ]);
     const router = TestBed.inject(Router);
-    const links = Array.from(
-      compiled.querySelectorAll<HTMLAnchorElement>('.application-actions .primary-button'),
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.application-card'));
+
+    cards[0].querySelector('.application-heading')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    cards[1].querySelector('.application-meta')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    cards[0].querySelector('.application-actions')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
     );
 
-    expect(
-      links.map((link) => {
-        const url = router.parseUrl(link.getAttribute('href') ?? '');
-        return {
-          applicationId: url.root.children['primary']?.segments[2]?.path,
-          returnUrl: url.queryParams['returnUrl'],
-        };
-      }),
-    ).toEqual([
-      { applicationId: 'application-first', returnUrl: '/candidate/applications' },
-      { applicationId: 'application-second', returnUrl: '/candidate/applications' },
+    expect(navigate.mock.calls).toEqual([
+      [
+        ['/candidate/applications', 'application-first'],
+        { queryParams: { returnUrl: '/candidate/applications' } },
+      ],
+      [
+        ['/candidate/applications', 'application-second'],
+        { queryParams: { returnUrl: '/candidate/applications' } },
+      ],
+      [
+        ['/candidate/applications', 'application-first'],
+        { queryParams: { returnUrl: '/candidate/applications' } },
+      ],
+    ]);
+    expect(compiled.querySelectorAll('.application-card a')).toHaveLength(0);
+    expect(cards.every((card) => card.getAttribute('role') === 'link' && card.tabIndex === 0)).toBe(
+      true,
+    );
+    fixture.destroy();
+  });
+
+  it('supports Enter and Space keyboard navigation on the focused card', () => {
+    const compiled = renderApplications();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const card = compiled.querySelector<HTMLElement>('.application-card')!;
+
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+
+    expect(navigate).toHaveBeenCalledTimes(2);
+    expect(navigate.mock.calls.map((args) => args[0])).toEqual([
+      ['/candidate/applications', 'application-8'],
+      ['/candidate/applications', 'application-8'],
     ]);
     fixture.destroy();
   });
@@ -268,16 +301,78 @@ describe('MyApplications', () => {
 
   it('opens the confirmation dialog without making an API request', () => {
     const compiled = renderApplications();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     openWithdrawalDialog(compiled);
 
     expect(compiled.querySelector('.withdrawal-dialog h2')?.textContent?.trim()).toBe(
       'Withdraw application?',
     );
+    expect(compiled.querySelector('.withdrawal-dialog')?.getAttribute('role')).toBe('dialog');
+    expect(compiled.querySelector('.withdrawal-dialog')?.getAttribute('aria-modal')).toBe('true');
     expect(compiled.querySelector('#withdrawal-dialog-message')?.textContent).toContain(
       'Are you sure you want to withdraw your application for Frontend Developer at Northstar?',
     );
     expect(withdrawalRequests).toHaveLength(0);
+    expect(navigate).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('blocks background card interaction while the withdrawal dialog is open and resumes after cancel', () => {
+    const compiled = renderApplicationList([
+      createApplication('applied', 'application-first'),
+      createApplication('screening', 'application-second'),
+    ]);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const cards = Array.from(compiled.querySelectorAll<HTMLElement>('.application-card'));
+
+    cards[0].querySelector<HTMLButtonElement>('.withdraw-action-button')?.click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.application-list')?.classList).toContain(
+      'application-list--withdrawal-open',
+    );
+    expect(cards[0].classList).toContain('application-card--withdrawal-open');
+    expect(cards[1].classList).not.toContain('application-card--withdrawal-open');
+
+    cards[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    cards[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(navigate).not.toHaveBeenCalled();
+
+    compiled.querySelector<HTMLElement>('.withdrawal-dialog-backdrop')?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.withdrawal-dialog')).toBeNull();
+    expect(compiled.querySelector('.application-list')?.classList).not.toContain(
+      'application-list--withdrawal-open',
+    );
+
+    cards[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate.mock.calls[0][0]).toEqual([
+      '/candidate/applications',
+      'application-second',
+    ]);
+    fixture.destroy();
+  });
+
+  it('closes the dialog on Escape and restores focus to Withdraw', async () => {
+    const compiled = renderApplications();
+    const withdrawButton = compiled.querySelector<HTMLButtonElement>('.withdraw-action-button')!;
+    withdrawButton.focus();
+    withdrawButton.click();
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(compiled.querySelector('.withdrawal-dialog')).toBeNull();
+    expect(document.activeElement).toBe(withdrawButton);
     fixture.destroy();
   });
 

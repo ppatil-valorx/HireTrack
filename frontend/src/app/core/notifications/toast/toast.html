@@ -1,5 +1,5 @@
 <div class="toast-stack" role="region" aria-label="Notifications">
-  @for (toast of toastService.toasts(); track toast.id) {
+  @for (toast of visibleToasts(); track toast.id) {
     <div
       class="toast"
       [class.toast--success]="toast.type === 'success'"

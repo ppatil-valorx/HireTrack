@@ -10,6 +10,10 @@
   cursor: pointer;
 }
 
+.withdraw-action-button:hover{
+  background: #dc2626;
+  color: #ffffff;
+}
 .withdraw-action-button.text-button {
   color: #b91c1c;
   background: transparent;
@@ -45,9 +49,12 @@
   place-items: center;
   padding: 1rem;
   background: rgb(15 23 42 / 55%);
+  pointer-events: auto;
 }
 
 .withdrawal-dialog {
+  position: relative;
+  z-index: 1;
   width: min(32rem, 100%);
   padding: 1.5rem;
   border: 1px solid #e2e8f0;
@@ -112,7 +119,7 @@
 }
 
 .withdrawal-dialog-actions button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
 }
 

@@ -1,0 +1,143 @@
+<main class="interviews-page" aria-labelledby="upcoming-interviews-title">
+  <app-back-button class="back-link" fallbackUrl="/candidate/applications" />
+  <header class="page-heading">
+    <p class="eyebrow">Candidate workspace</p>
+    <h1 id="upcoming-interviews-title">Upcoming interviews</h1>
+    <p>Review your upcoming conversations and respond to interview invitations.</p>
+  </header>
+
+  @if (pageState() === 'loading') {
+    <p class="state-card" role="status">Loading your upcoming interviews…</p>
+  } @else if (pageState() === 'error') {
+    <section class="state-card error-state" role="alert">
+      <p>{{ pageError() }}</p>
+      <button type="button" class="primary-button" (click)="loadInterviews()">Retry</button>
+    </section>
+  } @else if (interviews().length === 0) {
+    <section class="state-card empty-state">
+      <h2>You don't have any upcoming interviews.</h2>
+      <p>Keep exploring opportunities that match your experience.</p>
+      <a class="primary-button" routerLink="/jobs">Browse jobs</a>
+    </section>
+  } @else {
+    <div class="interview-list">
+      @for (interview of interviews(); track interview.id) {
+        <article class="interview-card">
+          <header class="interview-heading">
+            <div>
+              <p class="company">{{ interview.job?.company ?? 'Company information unavailable' }}</p>
+              <h2>{{ interview.job?.title ?? 'Interview' }}</h2>
+            </div>
+            <span class="status-badge" [attr.data-status]="interview.status">
+              {{ interview.status === 'reschedule-requested' ? 'Reschedule requested' : interview.status }}
+            </span>
+          </header>
+
+          <dl class="interview-meta">
+            <div>
+              <dt>Date and time</dt>
+              <dd>{{ interview.startAt | date: 'fullDate' }} · {{ interview.startAt | date: 'shortTime' }}</dd>
+            </div>
+            <div>
+              <dt>Duration</dt>
+              <dd>{{ interview.durationMinutes }} minutes</dd>
+            </div>
+            <div>
+              <dt>Mode</dt>
+              <dd>{{ interview.mode === 'online' ? 'Online' : 'On-site' }}</dd>
+            </div>
+            <div>
+              <dt>{{ interview.mode === 'online' ? 'Meeting link' : 'Address' }}</dt>
+              <dd>
+                @if (interview.mode === 'online') {
+                  <a [href]="interview.location" target="_blank" rel="noopener noreferrer">
+                    Join online interview
+                  </a>
+                } @else {
+                  {{ interview.location }}
+                }
+              </dd>
+            </div>
+            @if (interview.recruiter) {
+              <div>
+                <dt>Recruiter</dt>
+                <dd>{{ interview.recruiter.name }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (interview.candidateResponse?.note) {
+            <p class="response-note">Your note: {{ interview.candidateResponse?.note }}</p>
+          }
+
+          @if (interview.status === 'scheduled' || interview.status === 'confirmed') {
+            <footer class="interview-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                [disabled]="isBusy(interview)"
+                (click)="openRescheduleRequest(interview)"
+              >
+                Request reschedule
+              </button>
+              <button
+                type="button"
+                class="primary-button"
+                [disabled]="isBusy(interview)"
+                (click)="confirmInterview(interview)"
+              >
+                {{ isBusy(interview) ? 'Sending…' : 'Confirm interview' }}
+              </button>
+            </footer>
+          }
+        </article>
+      }
+    </div>
+  }
+
+  @if (reschedulingInterview(); as interview) {
+    <div class="dialog-backdrop" (click)="cancelRescheduleRequest()">
+      <section
+        class="reschedule-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reschedule-request-title"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="reschedule-request-title">Request another interview time</h2>
+        <p>
+          Ask the recruiter about {{ interview.job?.title ?? 'this interview' }}. You cannot change the interview time yourself.
+        </p>
+        <form [formGroup]="responseForm" (ngSubmit)="submitRescheduleRequest()">
+          <label for="reschedule-reason">Select a reason</label>
+          <select
+            id="reschedule-reason"
+            formControlName="reason"
+            [attr.aria-describedby]="responseForm.controls.reason.touched && responseForm.controls.reason.invalid ? 'reschedule-reason-error' : 'reschedule-reason-help'"
+            aria-required="true"
+            required
+          >
+            <option value="">Choose a reason</option>
+            @for (reason of rescheduleReasons; track reason.value) {
+              <option [value]="reason.value">{{ reason.label }}</option>
+            }
+          </select>
+          <p id="reschedule-reason-help" class="field-help">Choose why you need to reschedule.</p>
+          @if (responseForm.controls.reason.touched && responseForm.controls.reason.hasError('required')) {
+            <p id="reschedule-reason-error" class="field-error" role="alert">Select a reason to send your request.</p>
+          }
+          <footer class="interview-actions">
+            <button type="button" class="secondary-button" (click)="cancelRescheduleRequest()">Cancel</button>
+            <button
+              type="submit"
+              class="primary-button"
+              [disabled]="isBusy(interview) || responseForm.invalid"
+            >
+              Send request
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+</main>

@@ -101,7 +101,9 @@ export class Header {
       await this.authService.logout();
     } catch (error: unknown) {
       console.error('Unable to complete HireTrack logout.', error);
-      this.toastService.error('You could not be signed out. Please try again.');
+      this.toastService.error(
+        'You are signed out in this app, but the saved session could not be cleared. Please try again.',
+      );
       this.isLoggingOut.set(false);
       this.focusAccountMenuTrigger();
       return;

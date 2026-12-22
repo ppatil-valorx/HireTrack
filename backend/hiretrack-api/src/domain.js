@@ -19,7 +19,7 @@ export const STAGES = [...PIPELINE, 'rejected', 'withdrawn'];
 export const FINAL_STAGES = ['hired', 'rejected', 'withdrawn'];
 export const WITHDRAWABLE_STAGES = ['applied', 'screening'];
 
-export const INTERVIEW_DURATIONS = [30, 45, 60];
+export const INTERVIEW_DURATIONS = [30, 45, 60, 90, 120, 150, 180];
 export const INTERVIEW_MODES = ['online', 'onsite'];
 export const INTERVIEW_STATUSES = ['scheduled', 'confirmed', 'reschedule-requested', 'cancelled'];
 export const BUSINESS_HOURS = { startHour: 9, endHour: 18 }; // Monday to Friday, server local time

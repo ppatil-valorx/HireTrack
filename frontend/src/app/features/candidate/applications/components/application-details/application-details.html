@@ -1,7 +1,5 @@
 <section class="application-details-page" aria-labelledby="application-details-title">
-  <a class="back-link" [routerLink]="returnUrlTree()">
-    {{ returnDestination().label }}
-  </a>
+  <app-back-button class="back-link" fallbackUrl="/candidate/applications" />
 
   @let state = detailState();
   @switch (state.status) {

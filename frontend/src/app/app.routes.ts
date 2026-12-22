@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { Login } from './features/auth/components/login/login';
 import { Register } from './features/auth/components/register/register';
 import { authGuard } from './core/auth/guards/auth.guard';
+import { candidateJobsGuard } from './core/auth/guards/candidate-jobs.guard';
 
 export const routes: Routes = [
   {
@@ -11,6 +12,7 @@ export const routes: Routes = [
   },
   {
     path: 'jobs',
+    canActivate: [candidateJobsGuard],
     loadChildren: () => import('./features/jobs/jobs.routes').then((feature) => feature.jobsRoutes),
   },
   {

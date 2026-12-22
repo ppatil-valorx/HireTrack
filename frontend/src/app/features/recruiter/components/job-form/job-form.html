@@ -1,5 +1,5 @@
 <section class="job-form-page" aria-labelledby="job-form-title">
-  <a class="back-link" routerLink="/recruiter">← Back to recruiter dashboard</a>
+  <app-back-button class="back-link" fallbackUrl="/recruiter" />
 
   @if (pageState() === 'loading') {
     <p class="state-message" role="status">Loading job details…</p>

@@ -40,7 +40,14 @@
     } @else {
       <div class="job-table" role="table" aria-label="Recruiter job postings">
         @for (job of jobs(); track job.id) {
-          <article class="job-row" role="row">
+          <article
+            class="job-row"
+            role="row"
+            tabindex="0"
+            [attr.aria-label]="'Job ' + job.title + '. Press Enter or Space to view details.'"
+            (click)="openJobDetails(job, $event)"
+            (keydown)="onJobCardKeydown(job, $event)"
+          >
             <div class="job-main" role="cell">
               <div class="job-title-row">
                 <h2>{{ job.title }}</h2>
@@ -74,13 +81,6 @@
             <div class="job-actions" role="cell">
               <a class="secondary-button" [routerLink]="['/recruiter/jobs', job.id, 'applicants']">
                 View applicants ({{ job.applicantCounts.total }})
-              </a>
-              <a
-                class="secondary-button"
-                [routerLink]="['/jobs', job.id]"
-                [queryParams]="{ returnUrl: '/recruiter' }"
-              >
-                View details
               </a>
               <a class="secondary-button" [routerLink]="['/recruiter/jobs', job.id, 'edit']"
                 >Edit</a

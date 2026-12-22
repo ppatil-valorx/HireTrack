@@ -21,6 +21,7 @@ describe('App', () => {
           provide: AuthService,
           useValue: {
             isAuthenticated,
+            currentUser: signal(null),
             logout: async () => isAuthenticated.set(false),
           },
         },

@@ -17,7 +17,7 @@
           <option value="withdrawn">Withdrawn</option>
         </select>
       </div>
-      <a class="secondary-button" routerLink="/jobs">Browse jobs</a>
+
     </div>
   </header>
 
@@ -39,9 +39,24 @@
         }
       </div>
     } @else {
-      <div class="application-list">
+      <div
+        class="application-list"
+        [class.application-list--withdrawal-open]="openWithdrawalApplicationId() !== null"
+      >
         @for (application of filteredApplications(); track application.id) {
-          <article class="application-card">
+          <article
+            class="application-card"
+            [class.application-card--withdrawal-open]="
+              openWithdrawalApplicationId() === application.id
+            "
+            role="link"
+            tabindex="0"
+            [attr.aria-label]="
+              'View application for ' + (application.job?.title ?? 'this position')
+            "
+            (click)="openApplication(application, $event)"
+            (keydown)="onApplicationCardKeydown(application, $event)"
+          >
             <div class="application-heading">
               <div>
                 <p class="company">
@@ -70,14 +85,10 @@
             }
 
             <footer class="application-actions">
-              <a
-                class="primary-button"
-                [routerLink]="['/candidate/applications', application.id]"
-                [queryParams]="{ returnUrl: '/candidate/applications' }"
-              >
-                View details
-              </a>
-              <app-application-withdrawal [application]="application" />
+              <app-application-withdrawal
+                [application]="application"
+                (dialogOpenChange)="onWithdrawalDialogOpenChange(application.id, $event)"
+              />
             </footer>
           </article>
         }

@@ -1,7 +1,7 @@
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
@@ -35,6 +35,7 @@ function getApiFailure(error: unknown): ApiFailure | null {
 })
 export class RecruiterDashboard implements OnInit {
   private readonly jobService = inject(JobService);
+  private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -81,6 +82,27 @@ export class RecruiterDashboard implements OnInit {
     }
     this.actionError.set('');
     this.action.set({ type: 'close', job });
+  }
+
+  openJobDetails(job: RecruiterJob, event: MouseEvent): void {
+    if (this.isInteractiveTarget(event.target)) {
+      return;
+    }
+
+    void this.router.navigate(['/recruiter/jobs', job.id, 'details'], {
+      queryParams: { returnUrl: '/recruiter' },
+    });
+  }
+
+  onJobCardKeydown(job: RecruiterJob, event: KeyboardEvent): void {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+      return;
+    }
+
+    event.preventDefault();
+    void this.router.navigate(['/recruiter/jobs', job.id, 'details'], {
+      queryParams: { returnUrl: '/recruiter' },
+    });
   }
 
   requestDelete(job: RecruiterJob): void {
@@ -195,5 +217,12 @@ export class RecruiterDashboard implements OnInit {
 
   private updateJob(updatedJob: RecruiterJob): void {
     this.jobs.update((jobs) => jobs.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
+  }
+
+  private isInteractiveTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof Element &&
+      target.closest('button, a, input, select, textarea, [contenteditable="true"]') !== null
+    );
   }
 }

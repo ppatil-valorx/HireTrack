@@ -1,17 +1,19 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { CandidateProfileService } from '../../../candidate/profile/services/candidate-profile.service';
-import { ApplicationStage } from '../../../candidate/applications/models/application.models';
+import { ApplicationStage, CandidateInterview } from '../../../candidate/applications/models/application.models';
 import { CandidateResume } from '../../../candidate/profile/models/candidate-profile.models';
+import { BackButton } from '../../../../core/navigation/back-button/back-button';
 import {
   RECRUITER_APPLICANT_STAGES,
   RecruiterApplicationDetails,
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
+import { InterviewScheduler } from '../interview-scheduler/interview-scheduler';
 
 type ApplicantDetailsState =
   | { status: 'loading' }
@@ -38,7 +40,7 @@ function getApiMessage(error: unknown): string {
 
 @Component({
   selector: 'app-applicant-details',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [BackButton, CurrencyPipe, DatePipe, InterviewScheduler],
   templateUrl: './applicant-details.html',
   styleUrl: './applicant-details.scss',
 })
@@ -48,6 +50,8 @@ export class ApplicantDetails {
   private readonly profileService = inject(CandidateProfileService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly retryRequests = new Subject<void>();
+  readonly isInterviewSchedulerOpen = signal(false);
+  readonly interviewBeingRescheduled = signal<CandidateInterview | null>(null);
 
   readonly state = toSignal(
     combineLatest([
@@ -89,6 +93,30 @@ export class ApplicantDetails {
 
   retry(): void {
     this.retryRequests.next();
+  }
+
+  openInterviewScheduler(): void {
+    this.interviewBeingRescheduled.set(null);
+    this.isInterviewSchedulerOpen.set(true);
+  }
+
+  rescheduleInterview(interview: CandidateInterview): void {
+    this.interviewBeingRescheduled.set(interview);
+    this.isInterviewSchedulerOpen.set(true);
+  }
+
+  closeInterviewScheduler(): void {
+    this.isInterviewSchedulerOpen.set(false);
+    this.interviewBeingRescheduled.set(null);
+  }
+
+  onInterviewSaved(): void {
+    this.closeInterviewScheduler();
+    this.retryRequests.next();
+  }
+
+  canRescheduleInterview(interview: CandidateInterview): boolean {
+    return interview.status !== 'cancelled' && Date.parse(interview.endAt) > Date.now();
   }
 
   getStageLabel(stage: ApplicationStage): string {

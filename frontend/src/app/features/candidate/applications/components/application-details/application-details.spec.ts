@@ -165,34 +165,17 @@ describe('ApplicationDetails withdrawal', () => {
     fixture.destroy();
   });
 
-  it('uses a validated return destination and falls back for unsafe destinations', async () => {
+  it('uses the candidate applications route as its direct-entry fallback', async () => {
     const compiled = await renderDetails();
-    const backLink = compiled.querySelector<HTMLAnchorElement>('.back-link');
+    const backButton = compiled.querySelector<HTMLButtonElement>(
+      'app-back-button.back-link .back-button',
+    );
 
-    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs');
-
-    const filteredListing =
-      '/jobs?q=designer&location=Toronto&type=full-time&sort=salary&page=3&limit=20';
-    applicationQueryParameters.next(convertToParamMap({ returnUrl: filteredListing }));
-    fixture.detectChanges();
-    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
-    expect(fixture.componentInstance.returnDestination().path).toBe(filteredListing);
-
-    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/jobs/15' }));
-    fixture.detectChanges();
-    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs/15');
-
-    applicationQueryParameters.next(convertToParamMap({ returnUrl: '/recruiter' }));
-    fixture.detectChanges();
-    expect(backLink?.textContent?.trim()).toBe('Back to recruiter dashboard');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/recruiter');
-
-    applicationQueryParameters.next(convertToParamMap({ returnUrl: '//outside.example/path' }));
-    fixture.detectChanges();
-    expect(backLink?.textContent?.trim()).toBe('Back to Jobs');
-    expect(fixture.componentInstance.returnDestination().path).toBe('/jobs');
+    expect(backButton?.getAttribute('aria-label')).toBe('Go back');
+    expect(backButton?.textContent?.trim()).toBe('');
+    expect(backButton?.closest('app-back-button')?.getAttribute('fallbackurl')).toBe(
+      '/candidate/applications',
+    );
     fixture.destroy();
   });
 

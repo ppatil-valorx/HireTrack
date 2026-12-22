@@ -535,7 +535,11 @@
         @if (hasUnsavedChanges()) {
           <p role="status">You have unsaved profile changes.</p>
         }
-        <button type="submit" class="primary-button" [disabled]="isSaving()">
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="isSaving() || !hasUnsavedChanges()"
+        >
           {{ isSaving() ? 'Saving…' : 'Save profile changes' }}
         </button>
       </footer>

@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom, from, map, Observable, switchMap, tap } from 'rxjs';
+import { firstValueFrom, from, map, Observable, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StorageService } from '../storage/storage.service';
 import { SUPPRESS_AUTH_REDIRECT, SUPPRESS_GLOBAL_ERROR_TOAST } from '../http/http-context.tokens';
@@ -20,8 +20,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly storage = inject(StorageService);
   private readonly session = signal<AuthSession | null>(null);
-  private readonly initializationPromise = this.restoreSession();
+  private sessionGeneration = 0;
   private isLoggingOut = false;
+  private persistedLogoutFailed = false;
+  private logoutPromise: Promise<void> | null = null;
+  private storageMutationQueue: Promise<void> = Promise.resolve();
+  private readonly initializationPromise = this.restoreSession();
 
   readonly currentUser = computed<AuthUser | null>(() => this.session()?.user ?? null);
   readonly isAuthenticated = computed<boolean>(() => {
@@ -34,48 +38,81 @@ export class AuthService {
   }
 
   register(request: RegisterRequest): Observable<AuthSession> {
+    const generation = this.sessionGeneration;
     return this.http
       .post<AuthSession>(`${environment.apiBaseUrl}/auth/register`, request, {
         context: new HttpContext().set(SUPPRESS_GLOBAL_ERROR_TOAST, true),
       })
-      .pipe(switchMap((session) => this.persistSession(session)));
+      .pipe(switchMap((session) => this.persistSession(session, generation)));
   }
 
   login(request: LoginRequest): Observable<AuthSession> {
+    const generation = this.sessionGeneration;
     return this.http
       .post<AuthSession>(`${environment.apiBaseUrl}/auth/login`, request, {
         context: new HttpContext().set(SUPPRESS_GLOBAL_ERROR_TOAST, true),
       })
-      .pipe(switchMap((session) => this.persistSession(session)));
+      .pipe(switchMap((session) => this.persistSession(session, generation)));
   }
 
-  async logout(): Promise<void> {
-    const currentSession = this.session();
+  logout(): Promise<void> {
+    if (this.logoutPromise) {
+      return this.logoutPromise;
+    }
+
+    const generation = ++this.sessionGeneration;
     this.isLoggingOut = true;
+    this.persistedLogoutFailed = true;
     this.session.set(null);
 
-    try {
-      await this.storage.removeItem(AUTH_STORAGE_KEY);
-    } catch (error: unknown) {
-      this.session.set(currentSession);
-      throw error;
-    } finally {
-      this.isLoggingOut = false;
-    }
+    const logoutOperation = this.enqueueStorageMutation(() =>
+      this.storage.removeItem(AUTH_STORAGE_KEY),
+    )
+      .then(() => {
+        if (generation === this.sessionGeneration) {
+          this.persistedLogoutFailed = false;
+        }
+      })
+      .finally(() => {
+        if (this.logoutPromise === logoutOperation) {
+          this.logoutPromise = null;
+          this.isLoggingOut = false;
+        }
+      });
+
+    this.logoutPromise = logoutOperation;
+    return logoutOperation;
   }
 
   getCurrentUser(): Observable<AuthUser> {
+    const generation = this.sessionGeneration;
     return this.http.get<AuthUser>(`${environment.apiBaseUrl}/auth/me`).pipe(
       switchMap((user) => {
+        if (generation !== this.sessionGeneration) {
+          return from(Promise.resolve(user));
+        }
+
         const storedSession = this.session();
         if (!storedSession) {
           return from(Promise.resolve(user));
         }
 
         const updatedSession = { ...storedSession, user };
-        return from(this.storage.setItem(AUTH_STORAGE_KEY, updatedSession)).pipe(
+        return from(
+          this.enqueueStorageMutation(async () => {
+            if (generation !== this.sessionGeneration) {
+              return;
+            }
+            await this.storage.setItem(AUTH_STORAGE_KEY, updatedSession);
+            if (generation === this.sessionGeneration) {
+              this.session.set(updatedSession);
+            }
+          }),
+        ).pipe(
           tap(() => {
-            this.session.set(updatedSession);
+            if (generation === this.sessionGeneration) {
+              this.session.set(updatedSession);
+            }
           }),
           map(() => user),
         );
@@ -84,14 +121,15 @@ export class AuthService {
   }
 
   async getAccessToken(): Promise<string | null> {
-    if (this.isLoggingOut) {
+    if (this.isLoggingOut || this.persistedLogoutFailed) {
       return null;
     }
 
+    const generation = this.sessionGeneration;
     const currentSession =
       this.session() ?? (await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY));
 
-    if (this.isLoggingOut) {
+    if (this.isLoggingOut || this.persistedLogoutFailed || generation !== this.sessionGeneration) {
       return null;
     }
 
@@ -115,24 +153,49 @@ export class AuthService {
     return null;
   }
 
-  private persistSession(session: AuthSession): Observable<AuthSession> {
-    return from(this.storage.setItem(AUTH_STORAGE_KEY, session)).pipe(
-      tap(() => {
+  private persistSession(session: AuthSession, generation: number): Observable<AuthSession> {
+    if (generation !== this.sessionGeneration) {
+      return throwError(
+        () => new Error('The authentication session changed before it could be saved.'),
+      );
+    }
+
+    const writeGeneration = ++this.sessionGeneration;
+    return from(
+      this.enqueueStorageMutation(async () => {
+        if (writeGeneration !== this.sessionGeneration) {
+          throw new Error('The authentication session changed before it could be saved.');
+        }
+
+        await this.storage.setItem(AUTH_STORAGE_KEY, session);
+        if (writeGeneration !== this.sessionGeneration) {
+          throw new Error('The authentication session changed before it could be saved.');
+        }
         this.session.set(session);
+        this.persistedLogoutFailed = false;
       }),
-      map(() => session),
-    );
+    ).pipe(map(() => session));
   }
 
   private async restoreSession(): Promise<void> {
+    const generation = this.sessionGeneration;
     try {
       const storedSession = await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY);
+      if (generation !== this.sessionGeneration) {
+        return;
+      }
+
       if (!storedSession) {
         return;
       }
 
       if (!this.isValidStoredSession(storedSession) || !this.hasNotExpired(storedSession)) {
-        await this.storage.removeItem(AUTH_STORAGE_KEY);
+        await this.enqueueStorageMutation(() => {
+          if (generation === this.sessionGeneration) {
+            return this.storage.removeItem(AUTH_STORAGE_KEY);
+          }
+          return undefined;
+        });
         return;
       }
 
@@ -141,19 +204,48 @@ export class AuthService {
           context: new HttpContext().set(SUPPRESS_AUTH_REDIRECT, true),
         }),
       );
+      if (generation !== this.sessionGeneration) {
+        return;
+      }
+
       const verifiedSession = { ...storedSession, user };
-      await this.storage.setItem(AUTH_STORAGE_KEY, verifiedSession);
-      this.session.set(verifiedSession);
+      await this.enqueueStorageMutation(async () => {
+        if (generation !== this.sessionGeneration) {
+          return;
+        }
+        await this.storage.setItem(AUTH_STORAGE_KEY, verifiedSession);
+      });
+      if (generation === this.sessionGeneration) {
+        this.session.set(verifiedSession);
+      }
     } catch (error: unknown) {
+      if (generation !== this.sessionGeneration) {
+        return;
+      }
+
       this.session.set(null);
 
       if (error instanceof HttpErrorResponse && error.status === 401) {
-        await this.storage.removeItem(AUTH_STORAGE_KEY);
+        await this.enqueueStorageMutation(() => {
+          if (generation === this.sessionGeneration) {
+            return this.storage.removeItem(AUTH_STORAGE_KEY);
+          }
+          return undefined;
+        });
         return;
       }
 
       console.error('Unable to restore the HireTrack authentication session.', error);
     }
+  }
+
+  private enqueueStorageMutation<T>(operation: () => Promise<T> | undefined): Promise<T | undefined> {
+    const result = this.storageMutationQueue.then(operation, operation);
+    this.storageMutationQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
   private hasNotExpired(session: AuthSession): boolean {

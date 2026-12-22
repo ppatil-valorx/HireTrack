@@ -72,6 +72,23 @@
   border: 1px solid #e2e8f0;
   border-radius: 0.65rem;
   background: #ffffff;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.job-row:hover,
+.job-row:focus-visible {
+  border-color: #1d4ed8;
+  box-shadow: 0 6px 18px rgb(29 78 216 / 12%);
+  transform: translateY(-2px);
+}
+
+.job-row:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
 }
 
 .job-title-row {
@@ -207,5 +224,11 @@
   .job-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-row {
+    transition: none;
   }
 }

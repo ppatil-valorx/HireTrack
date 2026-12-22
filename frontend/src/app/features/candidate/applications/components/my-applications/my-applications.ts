@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, tap } from 'rxjs';
 import { ApplicationWithdrawal } from '../application-withdrawal/application-withdrawal';
@@ -41,11 +41,13 @@ function getApiMessage(error: unknown, fallback: string): string {
 })
 export class MyApplications implements OnInit {
   readonly applicationsService = inject(CandidateApplicationsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pageState = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly pageError = signal('');
   readonly applicationFilter = signal<ApplicationFilter>('applied');
+  readonly openWithdrawalApplicationId = signal<string | null>(null);
   readonly filteredApplications = computed(() => {
     const filter = this.applicationFilter();
     const applications = this.applicationsService
@@ -86,6 +88,35 @@ export class MyApplications implements OnInit {
     return stage === 'withdrawn' ? 'Withdrawn' : stage[0].toLocaleUpperCase() + stage.slice(1);
   }
 
+  openApplication(application: CandidateApplication, event: MouseEvent): void {
+    if (this.openWithdrawalApplicationId() !== null || this.isInteractiveTarget(event.target)) {
+      return;
+    }
+
+    void this.router.navigate(['/candidate/applications', application.id], {
+      queryParams: { returnUrl: '/candidate/applications' },
+    });
+  }
+
+  onApplicationCardKeydown(application: CandidateApplication, event: KeyboardEvent): void {
+    if (
+      this.openWithdrawalApplicationId() !== null ||
+      event.target !== event.currentTarget ||
+      (event.key !== 'Enter' && event.key !== ' ')
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    void this.router.navigate(['/candidate/applications', application.id], {
+      queryParams: { returnUrl: '/candidate/applications' },
+    });
+  }
+
+  onWithdrawalDialogOpenChange(applicationId: string, isOpen: boolean): void {
+    this.openWithdrawalApplicationId.set(isOpen ? applicationId : null);
+  }
+
   onApplicationFilterChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement && this.isApplicationFilter(target.value)) {
@@ -95,5 +126,12 @@ export class MyApplications implements OnInit {
 
   private isApplicationFilter(value: string): value is ApplicationFilter {
     return value === 'applied' || value === 'withdrawn';
+  }
+
+  private isInteractiveTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof Element &&
+      target.closest('button, a, input, select, textarea, [contenteditable="true"]') !== null
+    );
   }
 }

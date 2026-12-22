@@ -1,0 +1,140 @@
+<div class="dialog-backdrop" (click)="close()">
+  <section
+    #dialog
+    class="scheduler-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="scheduler-title"
+    tabindex="-1"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="dialog-heading">
+      <div>
+        <p class="eyebrow">{{ isRescheduling() ? 'Update interview' : 'New interview' }}</p>
+        <h2 id="scheduler-title">
+          {{ isRescheduling() ? 'Reschedule interview' : 'Schedule interview' }}
+        </h2>
+        <p>{{ applicantName() }}</p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Close interview form"
+        [disabled]="isSubmitting()"
+        (click)="close()"
+      >
+        ×
+      </button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-grid">
+        <label for="interview-date">Interview date</label>
+        <div>
+          <input
+            #initialField
+            id="interview-date"
+            type="date"
+            [min]="today"
+            formControlName="date"
+          />
+          @if (form.controls.date.touched && form.controls.date.hasError('required')) {
+            <p class="field-error" role="alert">Choose an interview date.</p>
+          } @else if (form.controls.date.touched && form.controls.date.hasError('pastDate')) {
+            <p class="field-error" role="alert">Choose today or a future date.</p>
+          } @else if (form.controls.date.touched && form.controls.date.hasError('weekend')) {
+            <p class="field-error" role="alert">Interviews are available Monday through Friday.</p>
+          }
+        </div>
+
+        <label for="interview-time">Interview time</label>
+        <div>
+          <input id="interview-time" type="time" step="60" formControlName="time" />
+          @if (form.controls.time.touched && form.controls.time.hasError('required')) {
+            <p class="field-error" role="alert">Choose an interview start time.</p>
+          } @else if (form.hasError('outsideHours')) {
+            <p class="field-error" role="alert">Start between 09:00 and 18:00.</p>
+          } @else if (form.hasError('endsAfterHours')) {
+            <p class="field-error" role="alert">The interview must finish by 18:00.</p>
+          } @else if (form.hasError('pastTime')) {
+            <p class="field-error" role="alert">Choose a future interview time.</p>
+          }
+        </div>
+
+        <label for="interview-duration">Duration</label>
+        <select id="interview-duration" formControlName="durationMinutes">
+          @for (duration of durationOptions; track duration) {
+          <option [ngValue]="duration">{{ formatDuration(duration) }}</option>
+          }
+        </select>
+
+        <label for="interview-mode">Interview mode</label>
+        <select id="interview-mode" formControlName="mode">
+          <option value="online">Online</option>
+          <option value="onsite">On-site</option>
+        </select>
+
+        @if (selectedMode() === 'online') {
+          <label for="interview-meeting-url">Meeting URL</label>
+          <div>
+            <input id="interview-meeting-url" type="url" formControlName="meetingUrl"
+              placeholder="https://meet.example.com/your-room" aria-describedby="meeting-url-help" />
+            <p id="meeting-url-help" class="field-help">Enter a complete http or https meeting URL.</p>
+            @if (form.controls.meetingUrl.touched && form.controls.meetingUrl.hasError('required')) {
+              <p class="field-error" role="alert">Meeting URL is required.</p>
+            } @else if (form.controls.meetingUrl.touched && form.controls.meetingUrl.hasError('meetingUrl')) {
+              <p class="field-error" role="alert">Enter a valid complete http or https meeting URL.</p>
+            }
+          </div>
+        } @else {
+          <label for="interview-address">Interview address</label>
+          <div>
+            <input id="interview-address" type="text" formControlName="address"
+              placeholder="Enter the complete interview address" aria-describedby="address-help" />
+            <p id="address-help" class="field-help">Enter the physical interview address (5–200 characters).</p>
+            @if (form.controls.address.touched && form.controls.address.hasError('required')) {
+              <p class="field-error" role="alert">Interview address is required.</p>
+            } @else if (form.controls.address.touched && form.controls.address.hasError('minlength')) {
+              <p class="field-error" role="alert">Enter an address with at least 5 characters.</p>
+            } @else if (form.controls.address.touched && form.controls.address.hasError('maxlength')) {
+              <p class="field-error" role="alert">The address cannot exceed 200 characters.</p>
+            }
+          </div>
+          <label for="optional-meeting-url">Meeting URL (optional)</label>
+          <div>
+            <input id="optional-meeting-url" type="url" formControlName="meetingUrl"
+              placeholder="https://meet.example.com/your-room" aria-describedby="optional-url-help" />
+            <p id="optional-url-help" class="field-help">If provided, enter a complete http or https URL.</p>
+            @if (form.controls.meetingUrl.touched && form.controls.meetingUrl.hasError('meetingUrl')) {
+              <p class="field-error" role="alert">Enter a valid complete http or https meeting URL.</p>
+            }
+          </div>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p class="form-error" role="alert">{{ errorMessage() }}</p>
+      }
+      @if (conflicts().length > 0) {
+        <ul class="conflict-list" aria-label="Interview conflicts">
+          @for (conflict of conflicts(); track conflict.interviewId ?? conflict.startAt) {
+            <li>{{ formatConflict(conflict) }}</li>
+          }
+        </ul>
+      }
+
+      <footer class="dialog-actions">
+        <button type="button" class="secondary-button" [disabled]="isSubmitting()" (click)="close()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-button" [disabled]="isSubmitting()">
+          @if (isSubmitting()) {
+            Saving…
+          } @else {
+            {{ isRescheduling() ? 'Save new time' : 'Schedule interview' }}
+          }
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

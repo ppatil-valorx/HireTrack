@@ -135,3 +135,8 @@
     font-weight: 700;
   }
 }
+
+.password-control input::-ms-reveal,
+.password-control input::-ms-clear {
+  display: none;
+}

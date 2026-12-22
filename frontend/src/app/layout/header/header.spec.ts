@@ -70,6 +70,38 @@ describe('Header', () => {
     fixture.destroy();
   });
 
+  it('hides Jobs for recruiters while keeping candidate and guest navigation unchanged', () => {
+    const fixture = TestBed.createComponent(Header);
+    const compiled = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.main-navigation')?.textContent).toContain('Jobs');
+
+    currentUser.set({
+      id: 2,
+      name: 'Riya Patel',
+      email: 'riya@hiretrack.test',
+      role: 'recruiter',
+      company: 'HireTrack',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    fixture.detectChanges();
+    expect(compiled.querySelector('.main-navigation')?.textContent).not.toContain('Jobs');
+    expect(compiled.querySelector('.account-toggle')).not.toBeNull();
+    compiled.querySelector<HTMLButtonElement>('.account-toggle')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.account-dropdown')?.textContent).toContain('Recruiter dashboard');
+    expect(compiled.querySelector('.logout-menu-item')).not.toBeNull();
+
+    currentUser.set(null);
+    isAuthenticated.set(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.main-navigation')?.textContent).toContain('Jobs');
+    expect(compiled.querySelector('a[href="/login"]')?.textContent).toContain('Login');
+    expect(compiled.querySelector('a[href="/register"]')?.textContent).toContain('Register');
+    fixture.destroy();
+  });
+
   it('highlights Jobs on job detail routes and account items on their routes', async () => {
     const fixture = TestBed.createComponent(Header);
     const router = TestBed.inject(Router);
@@ -109,7 +141,7 @@ describe('Header', () => {
       Array.from(compiled.querySelectorAll('.account-dropdown .account-menu-item')).map((item) =>
         item.textContent?.trim(),
       ),
-    ).toEqual(['Profile', 'My Applications', 'Logout']);
+    ).toEqual(['Profile', 'My Applications', 'Upcoming Interviews', 'Logout']);
     expect(dropdown?.hidden).toBe(false);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -205,7 +237,14 @@ describe('Header', () => {
     compiled.querySelector<HTMLButtonElement>('.logout-menu-item')?.click();
     fixture.detectChanges();
     compiled.querySelector<HTMLButtonElement>('.dialog-confirm-button')?.click();
+    fixture.detectChanges();
+
+    expect(currentUser()).toBeNull();
+    expect(compiled.querySelector('.account-toggle')).toBeNull();
+    expect(compiled.querySelector('a[href="/login"]')?.textContent).toContain('Login');
+
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
 
     expect(logoutCalls).toBe(1);

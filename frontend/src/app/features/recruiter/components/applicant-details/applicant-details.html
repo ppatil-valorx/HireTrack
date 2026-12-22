@@ -8,7 +8,7 @@
       <section class="state-message">
         <h1>Applicant not found</h1>
         <p>This application is unavailable for this job or you do not have access to it.</p>
-        <a routerLink="/recruiter">Back to recruiter dashboard</a>
+        <app-back-button fallbackUrl="/recruiter" />
       </section>
     }
     @case ('error') {
@@ -19,9 +19,10 @@
       </section>
     }
     @case ('loaded') {
-      <a class="back-link" [routerLink]="['/recruiter/jobs', detailsState.jobId, 'applicants']">
-        Back to applicants
-      </a>
+      <app-back-button
+        class="back-link"
+        [fallbackUrl]="'/recruiter/jobs/' + detailsState.jobId + '/applicants'"
+      />
       <article class="details-card">
         <header class="details-heading">
           <div>
@@ -60,6 +61,65 @@
             </div>
           }
         </dl>
+
+        @if (detailsState.application.stage === 'interview' || detailsState.application.interviews.length > 0) {
+          <section aria-labelledby="interviews-title">
+            <div class="interviews-heading">
+              <h2 id="interviews-title">Interviews</h2>
+              @if (detailsState.application.stage === 'interview') {
+                <button type="button" class="primary-button" (click)="openInterviewScheduler()">
+                  Schedule interview
+                </button>
+              }
+            </div>
+            @if (detailsState.application.interviews.length > 0) {
+              <div class="interview-list">
+                @for (interview of detailsState.application.interviews; track interview.id) {
+                  <article class="interview-card">
+                    <div>
+                      <strong>{{ interview.startAt | date: 'fullDate' }}</strong>
+                      <p>{{ interview.startAt | date: 'shortTime' }} · {{ interview.durationMinutes }} minutes</p>
+                      <p>{{ interview.mode === 'online' ? 'Online' : 'On-site' }}</p>
+                      @if (interview.status === 'reschedule-requested') {
+                        <span class="interview-status-badge reschedule-requested" role="status">
+                          Reschedule requested
+                        </span>
+                      } @else {
+                        <span class="interview-status-badge" [attr.data-status]="interview.status">
+                          {{ interview.status }}
+                        </span>
+                      }
+                      @if (interview.mode === 'online') {
+                        <a [href]="interview.location" target="_blank" rel="noopener noreferrer">
+                          Meeting link
+                        </a>
+                      } @else {
+                        <p>{{ interview.location }}</p>
+                      }
+                      @if (interview.status === 'reschedule-requested' && interview.candidateResponse?.note) {
+                        <div class="candidate-reschedule-note">
+                          <strong>Candidate's reschedule note</strong>
+                          <p>{{ interview.candidateResponse?.note }}</p>
+                        </div>
+                      }
+                    </div>
+                    @if (canRescheduleInterview(interview)) {
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        (click)="rescheduleInterview(interview)"
+                      >
+                        Reschedule
+                      </button>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="empty-message">No interviews have been scheduled yet.</p>
+            }
+          </section>
+        }
 
         @if (detailsState.application.candidate; as candidate) {
           <section aria-labelledby="personal-details-title">
@@ -152,23 +212,6 @@
             }
           </section>
 
-          <section aria-labelledby="resumes-title">
-            <h2 id="resumes-title">Resumes</h2>
-            @if (candidate.resumes.length > 0) {
-              <ul class="resume-list">
-                @for (resume of candidate.resumes; track resume.id) {
-                  <li>
-                    <a [href]="getResumeUrl(resume)" target="_blank" rel="noopener noreferrer">
-                      {{ resume.fileName }}
-                    </a>
-                    <span>Uploaded {{ resume.uploadedAt | date: 'mediumDate' }}</span>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="empty-message">No resume is available.</p>
-            }
-          </section>
         } @else {
           <p class="empty-message">The candidate profile is unavailable.</p>
         }
@@ -208,6 +251,16 @@
           </section>
         }
       </article>
+      @if (isInterviewSchedulerOpen()) {
+        <app-interview-scheduler
+          [applicationId]="detailsState.application.id"
+          [applicantName]="detailsState.application.candidate?.name ?? 'Applicant'"
+          [existingInterview]="interviewBeingRescheduled()"
+          [existingInterviews]="detailsState.application.interviews"
+          (closed)="closeInterviewScheduler()"
+          (saved)="onInterviewSaved()"
+        />
+      }
     }
   }
 </main>

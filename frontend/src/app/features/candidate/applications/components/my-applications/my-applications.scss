@@ -89,6 +89,42 @@
   border-radius: 0.75rem;
 }
 
+.application-card {
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.application-card:hover {
+  border-color: #1d4ed8;
+  box-shadow: 0 6px 18px rgb(29 78 216 / 12%);
+  transform: translateY(-2px);
+}
+
+.application-card:focus-visible {
+  border-color: #1d4ed8;
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+  box-shadow: 0 6px 18px rgb(29 78 216 / 12%);
+  transform: translateY(-2px);
+}
+
+.application-list--withdrawal-open .application-card:not(.application-card--withdrawal-open) {
+  pointer-events: none;
+}
+
+.application-card--withdrawal-open,
+.application-card--withdrawal-open:hover,
+.application-card--withdrawal-open:focus-visible {
+  cursor: default;
+  border-color: #e2e8f0;
+  outline: none;
+  box-shadow: none;
+  transform: none;
+}
+
 .application-heading h2 {
   margin-top: 0.3rem;
   font-size: 1.2rem;
@@ -235,5 +271,11 @@ button:focus-visible {
 
   .filter-control select {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .application-card {
+    transition: none;
   }
 }

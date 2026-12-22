@@ -3,14 +3,16 @@
 
   <div class="header-actions">
     <nav class="main-navigation" aria-label="Primary navigation">
-      <a
-        class="nav-link"
-        routerLink="/jobs"
-        routerLinkActive="is-active"
-        [routerLinkActiveOptions]="navigationActiveOptions"
-      >
-        Jobs
-      </a>
+      @if (authService.currentUser()?.role !== 'recruiter') {
+        <a
+          class="nav-link"
+          routerLink="/jobs"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="navigationActiveOptions"
+        >
+          Jobs
+        </a>
+      }
       @if (!authService.isAuthenticated()) {
         <a
           class="nav-link"
@@ -141,6 +143,26 @@
                 <path d="M14 3.5v4h4M10 12h5M10 16h5" />
               </svg>
               <span>My Applications</span>
+            </a>
+            <a
+              class="account-menu-item"
+              routerLink="/candidate/interviews"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="navigationActiveOptions"
+              (click)="closeUserMenu()"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                <path d="M7.5 3v4M16.5 3v4M3.5 9h17M8 13h3M8 17h3M14 13h3" />
+              </svg>
+              <span>Upcoming Interviews</span>
             </a>
           }
           <hr class="account-menu-separator" />

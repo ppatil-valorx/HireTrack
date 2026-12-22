@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../../candidate/applications/services/candidate-applications.service';
 import { JobSummary, JobType, ExperienceLevel } from '../../job.models';
-import { getJobApplyUrl, getJobDetailsUrl } from '../../job-navigation';
+import { getJobDetailsUrl } from '../../job-navigation';
 
 const JOB_TYPE_LABELS: Record<JobType, string> = {
   'full-time': 'Full-time',
@@ -81,21 +81,9 @@ export class JobCard {
     return EXPERIENCE_LABELS[level];
   }
 
-  applyForJob(): void {
-    const currentUser = this.authService.currentUser();
-    const jobId = this.job().id;
-
-    if (!currentUser) {
-      void this.router.navigate(['/login'], {
-        queryParams: {
-          returnUrl: getJobDetailsUrl(this.router, jobId, this.returnUrl()),
-        },
-      });
-      return;
-    }
-
-    if (currentUser.role === 'candidate') {
-      void this.router.navigateByUrl(getJobApplyUrl(this.router, jobId, this.returnUrl()));
-    }
+  openJobDetails(): void {
+    void this.router.navigateByUrl(
+      getJobDetailsUrl(this.router, this.job().id, this.returnUrl()),
+    );
   }
 }

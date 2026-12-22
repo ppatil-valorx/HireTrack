@@ -1,11 +1,13 @@
 import { Injectable, signal } from '@angular/core';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
+export type ToastPlacement = 'global' | 'profile';
 
 export interface ToastMessage {
   id: number;
   type: ToastType;
   message: string;
+  placement: ToastPlacement;
 }
 
 const TOAST_DURATION_MS: Record<ToastType, number> = {
@@ -25,20 +27,36 @@ export class ToastService {
 
   readonly toasts = this.activeToasts.asReadonly();
 
-  success(message: string, durationMs = TOAST_DURATION_MS.success): void {
-    this.show('success', message, durationMs);
+  success(
+    message: string,
+    durationMs = TOAST_DURATION_MS.success,
+    placement: ToastPlacement = 'global',
+  ): void {
+    this.show('success', message, durationMs, placement);
   }
 
-  error(message: string, durationMs = TOAST_DURATION_MS.error): void {
-    this.show('error', message, durationMs);
+  error(
+    message: string,
+    durationMs = TOAST_DURATION_MS.error,
+    placement: ToastPlacement = 'global',
+  ): void {
+    this.show('error', message, durationMs, placement);
   }
 
-  warning(message: string, durationMs = TOAST_DURATION_MS.warning): void {
-    this.show('warning', message, durationMs);
+  warning(
+    message: string,
+    durationMs = TOAST_DURATION_MS.warning,
+    placement: ToastPlacement = 'global',
+  ): void {
+    this.show('warning', message, durationMs, placement);
   }
 
-  info(message: string, durationMs = TOAST_DURATION_MS.info): void {
-    this.show('info', message, durationMs);
+  info(
+    message: string,
+    durationMs = TOAST_DURATION_MS.info,
+    placement: ToastPlacement = 'global',
+  ): void {
+    this.show('info', message, durationMs, placement);
   }
 
   dismiss(id: number): void {
@@ -51,7 +69,12 @@ export class ToastService {
     this.activeToasts.update((toasts) => toasts.filter((toast) => toast.id !== id));
   }
 
-  private show(type: ToastType, message: string, durationMs: number): void {
+  private show(
+    type: ToastType,
+    message: string,
+    durationMs: number,
+    placement: ToastPlacement,
+  ): void {
     const normalizedMessage = message.trim();
     if (!normalizedMessage) {
       return;
@@ -59,7 +82,8 @@ export class ToastService {
 
     if (
       this.activeToasts().some(
-        (toast) => toast.type === type && toast.message === normalizedMessage,
+        (toast) =>
+          toast.type === type && toast.message === normalizedMessage && toast.placement === placement,
       )
     ) {
       return;
@@ -69,6 +93,7 @@ export class ToastService {
       id: ++this.nextToastId,
       type,
       message: normalizedMessage,
+      placement,
     };
 
     this.activeToasts.update((toasts) => [...toasts, toast]);

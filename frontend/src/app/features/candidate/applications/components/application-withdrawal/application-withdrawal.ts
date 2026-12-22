@@ -51,6 +51,7 @@ export class ApplicationWithdrawal {
   readonly actionLabel = input('Withdraw');
   readonly variant = input<'text' | 'danger'>('text');
   readonly withdrawn = output<CandidateApplication>();
+  readonly dialogOpenChange = output<boolean>();
   readonly isDialogOpen = signal(false);
   readonly isWithdrawing = signal(false);
   readonly withdrawalError = signal('');
@@ -60,6 +61,7 @@ export class ApplicationWithdrawal {
   }
 
   requestWithdrawal(event: MouseEvent): void {
+    event.stopPropagation();
     if (!this.canWithdraw(this.application().stage) || this.isWithdrawing()) {
       return;
     }
@@ -69,6 +71,7 @@ export class ApplicationWithdrawal {
       this.triggerElement = event.currentTarget;
     }
     this.isDialogOpen.set(true);
+    this.dialogOpenChange.emit(true);
     setTimeout(() => this.cancelButton()?.nativeElement.focus());
   }
 
@@ -78,6 +81,7 @@ export class ApplicationWithdrawal {
     }
 
     this.isDialogOpen.set(false);
+    this.dialogOpenChange.emit(false);
     this.withdrawalError.set('');
     const triggerElement = this.triggerElement;
     this.triggerElement = null;
@@ -98,6 +102,7 @@ export class ApplicationWithdrawal {
       .pipe(
         tap((updatedApplication) => {
           this.isDialogOpen.set(false);
+          this.dialogOpenChange.emit(false);
           this.withdrawalError.set('');
           this.toastService.success('Your application has been withdrawn.');
           this.focusAfterWithdrawal();
@@ -124,16 +129,23 @@ export class ApplicationWithdrawal {
 
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       this.cancelWithdrawal();
     } else if (event.key === 'Tab') {
       this.trapDialogFocus(event);
+    } else {
+      const dialog = this.withdrawalDialog()?.nativeElement;
+      if (!dialog?.contains(event.target as Node)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     }
   }
 
   private focusAfterWithdrawal(): void {
     const host = this.hostElement.nativeElement;
     const focusTarget =
-      host.closest('.application-card')?.querySelector('.application-actions .primary-button') ??
+      host.closest('.application-card') ??
       host.closest('.application-details-page')?.querySelector('.back-link');
     this.triggerElement = null;
     if (focusTarget instanceof HTMLElement) {

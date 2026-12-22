@@ -14,3 +14,111 @@ body {
     "Segoe UI",
     sans-serif;
 }
+
+input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='range']):not(:disabled):not([readonly]),
+input[type='file']:not(:disabled),
+select:not(:disabled):not([readonly]),
+textarea:not(:disabled):not([readonly]) {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='range']):not(:disabled):not([readonly]):hover,
+input[type='file']:not(:disabled):hover,
+select:not(:disabled):not([readonly]):hover,
+textarea:not(:disabled):not([readonly]):hover {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / 14%);
+}
+
+button:not(:disabled),
+a.primary-button:not([aria-disabled='true']),
+a.secondary-button:not([aria-disabled='true']),
+a.danger-button:not([aria-disabled='true']),
+a.text-button:not([aria-disabled='true']),
+a.nav-link:not([aria-disabled='true']),
+a.account-menu-item:not([aria-disabled='true']) {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    filter 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+button:not(:disabled):hover,
+a.primary-button:not([aria-disabled='true']):hover,
+a.secondary-button:not([aria-disabled='true']):hover,
+a.danger-button:not([aria-disabled='true']):hover,
+a.text-button:not([aria-disabled='true']):hover,
+a.nav-link:not([aria-disabled='true']):hover,
+a.account-menu-item:not([aria-disabled='true']):hover {
+  filter: brightness(0.82);
+}
+
+button:not(:disabled):active,
+a.primary-button:not([aria-disabled='true']):active,
+a.secondary-button:not([aria-disabled='true']):active,
+a.danger-button:not([aria-disabled='true']):active,
+a.text-button:not([aria-disabled='true']):active,
+a.nav-link:not([aria-disabled='true']):active,
+a.account-menu-item:not([aria-disabled='true']):active {
+  filter: brightness(0.76);
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+a.primary-button:focus-visible,
+a.secondary-button:focus-visible,
+a.danger-button:focus-visible,
+a.text-button:focus-visible,
+a.nav-link:focus-visible,
+a.account-menu-item:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+button:disabled,
+a.primary-button[aria-disabled='true'],
+a.secondary-button[aria-disabled='true'],
+a.danger-button[aria-disabled='true'],
+a.text-button[aria-disabled='true'],
+a.nav-link[aria-disabled='true'],
+a.account-menu-item[aria-disabled='true'] {
+  cursor: not-allowed;
+  filter: none;
+  opacity: 0.6;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='range']),
+  input[type='file'],
+  select,
+  textarea {
+    transition-duration: 0.01ms;
+  }
+
+  button,
+  a.primary-button,
+  a.secondary-button,
+  a.danger-button,
+  a.text-button,
+  a.nav-link,
+  a.account-menu-item {
+    transition-duration: 0.01ms;
+  }
+
+  button:active,
+  a.primary-button:active,
+  a.secondary-button:active,
+  a.danger-button:active,
+  a.text-button:active,
+  a.nav-link:active,
+  a.account-menu-item:active {
+    transform: none;
+  }
+}

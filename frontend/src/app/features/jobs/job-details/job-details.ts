@@ -19,6 +19,7 @@ import { JobDetail } from '../job.models';
 import { getJobApplyUrl, getJobDetailsUrl, getSafeReturnUrl } from '../job-navigation';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
+import { BackButton } from '../../../core/navigation/back-button/back-button';
 
 type JobDetailsState =
   | { status: 'loading' }
@@ -48,7 +49,7 @@ function getErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-job-details',
-  imports: [DatePipe, RouterLink],
+  imports: [BackButton, DatePipe, RouterLink],
   templateUrl: './job-details.html',
   styleUrl: './job-details.scss',
 })
@@ -75,16 +76,22 @@ export class JobDetails implements OnInit {
   });
   readonly returnUrl = toSignal(
     this.route.queryParamMap.pipe(
-      map((params) => getSafeReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),
+      map((params) =>
+        getSafeReturnUrl(
+          params.get('returnUrl') ?? params.get('listingUrl') ?? this.defaultReturnUrl(),
+        ),
+      ),
     ),
     {
       initialValue: getSafeReturnUrl(
         this.route.snapshot.queryParamMap.get('returnUrl') ??
-          this.route.snapshot.queryParamMap.get('listingUrl'),
+          this.route.snapshot.queryParamMap.get('listingUrl') ??
+          this.defaultReturnUrl(),
       ),
     },
   );
   readonly returnUrlTree = computed(() => this.router.parseUrl(this.returnUrl()));
+  readonly backFallbackUrl = computed(() => this.defaultReturnUrl());
   readonly returnLinkLabel = computed(() =>
     this.returnUrl().split(/[?#]/, 1)[0] === '/recruiter'
       ? 'Back to recruiter dashboard'
@@ -172,5 +179,9 @@ export class JobDetails implements OnInit {
         : type === 'internship'
           ? 'Internship'
           : 'Contract';
+  }
+
+  private defaultReturnUrl(): string {
+    return this.authService.currentUser()?.role === 'recruiter' ? '/recruiter' : '/jobs';
   }
 }

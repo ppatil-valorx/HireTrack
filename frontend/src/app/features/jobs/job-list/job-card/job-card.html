@@ -43,16 +43,7 @@
       </ul>
     }
 
-    <footer>
-      <span>Posted {{ postedDate() }}</span>
-      <a
-        [routerLink]="['/jobs', job().id]"
-        [queryParams]="{ returnUrl: returnUrl() }"
-        [attr.aria-label]="'View ' + job().title"
-      >
-        View details
-      </a>
-    </footer>
+   
     @if (showApplicationActions) {
       <div class="application-action">
         @if (isAlreadyApplied) {
@@ -67,7 +58,7 @@
             View application
           </a>
         } @else {
-          <button type="button" class="apply-button" (click)="applyForJob()">Apply now</button>
+          <button type="button" class="apply-button" (click)="openJobDetails()">Apply now</button>
         }
       </div>
     }

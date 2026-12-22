@@ -42,6 +42,14 @@ describe('JobCard', () => {
 
   beforeEach(async () => {
     applicationIdsByJobId = new Map<number, string>();
+    isAuthenticatedUser.set({
+      id: 1,
+      name: 'Aarav Patel',
+      email: 'aarav@hiretrack.test',
+      role: 'candidate',
+      company: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
 
     await TestBed.configureTestingModule({
       imports: [JobCard],
@@ -107,13 +115,15 @@ describe('JobCard', () => {
     expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
 
     await router.navigateByUrl('/');
-    compiled.querySelector<HTMLAnchorElement>('.job-card footer a')?.click();
+    compiled.querySelector<HTMLAnchorElement>('.job-card-heading h2 a')?.click();
     await fixture.whenStable();
     expect(
       router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
     ).toEqual(['jobs', '7']);
     expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
-    expect(compiled.querySelector('.job-card footer a')?.textContent).toContain('View details');
+    expect(compiled.querySelector('.job-card-heading h2 a')?.textContent).toContain(
+      'Angular Engineer',
+    );
     fixture.destroy();
   });
 
@@ -159,7 +169,7 @@ describe('JobCard', () => {
     secondJobFixture.destroy();
   });
 
-  it('keeps Apply now pointed to the application flow', async () => {
+  it('opens the matching Job Details page from Apply now', async () => {
     const fixture = createJobCard();
     const compiled = fixture.nativeElement as HTMLElement;
     const router = TestBed.inject(Router);
@@ -169,26 +179,41 @@ describe('JobCard', () => {
 
     expect(
       router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
-    ).toEqual(['candidate', 'apply', '7']);
+    ).toEqual(['jobs', '7']);
     expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
     fixture.destroy();
   });
 
-  it('preserves the full filtered listing URL when opening details or applying directly', async () => {
+  it('preserves the full filtered listing URL when Apply now opens details', async () => {
     const returnUrl =
       '/jobs?q=designer&location=Toronto&type=full-time&experienceLevel=senior&salaryMin=50000&salaryMax=120000&sort=salary&order=desc&page=3&limit=20';
     const fixture = createJobCard(TEST_JOB, returnUrl);
     const compiled = fixture.nativeElement as HTMLElement;
     const router = TestBed.inject(Router);
 
-    compiled.querySelector<HTMLAnchorElement>('.job-card footer a')?.click();
-    await fixture.whenStable();
-    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(returnUrl);
-
-    await router.navigateByUrl('/');
     compiled.querySelector<HTMLButtonElement>('.apply-button')?.click();
     await fixture.whenStable();
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['jobs', '7']);
     expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(returnUrl);
+
+    fixture.destroy();
+  });
+
+  it('lets a guest open Job Details from Apply now instead of opening login or the application form', async () => {
+    isAuthenticatedUser.set(null);
+    const fixture = createJobCard(TEST_JOB, '/jobs?type=full-time&page=3');
+    const compiled = fixture.nativeElement as HTMLElement;
+    const router = TestBed.inject(Router);
+
+    compiled.querySelector<HTMLButtonElement>('.apply-button')?.click();
+    await fixture.whenStable();
+
+    expect(
+      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
+    ).toEqual(['jobs', '7']);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs?type=full-time&page=3');
     fixture.destroy();
   });
 });

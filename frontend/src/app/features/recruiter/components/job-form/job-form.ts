@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
 import { ToastService } from '../../../../core/notifications/toast.service';
+import { BackButton } from '../../../../core/navigation/back-button/back-button';
 import {
   EXPERIENCE_LEVEL_OPTIONS,
   JOB_TYPES,
@@ -75,7 +76,7 @@ function getApiFailure(error: unknown): ApiFailure | null {
 
 @Component({
   selector: 'app-job-form',
-  imports: [ConfirmationDialog, ReactiveFormsModule, RouterLink],
+  imports: [BackButton, ConfirmationDialog, ReactiveFormsModule, RouterLink],
   templateUrl: './job-form.html',
   styleUrl: './job-form.scss',
 })
