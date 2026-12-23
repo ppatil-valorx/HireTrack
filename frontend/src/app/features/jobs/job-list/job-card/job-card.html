@@ -13,9 +13,9 @@
     <div class="job-card-heading">
       <div>
         <h2>
-          <a [routerLink]="['/jobs', job().id]" [queryParams]="{ returnUrl: returnUrl() }">
+         
             {{ job().title }}
-          </a>
+        
         </h2>
         <p class="company">{{ job().company }}</p>
       </div>
@@ -53,7 +53,7 @@
                 ? ['/candidate/applications', applicationId()]
                 : ['/candidate/applications']
             "
-            [queryParams]="{ returnUrl: '/jobs' }"
+          
           >
             View application
           </a>
