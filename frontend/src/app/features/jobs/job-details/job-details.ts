@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -18,8 +18,7 @@ import { JobService } from '../job.service';
 import { JobDetail } from '../job.models';
 import { getJobApplyUrl, getJobDetailsUrl, getSafeReturnUrl } from '../job-navigation';
 import { AuthService } from '../../../core/auth/auth.service';
-import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
-import { BackButton } from '../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../layout/navigation/back-button/back-button';
 import { ConfirmationDialog } from '../../../core/confirmation/confirmation-dialog';
 import { ToastService } from '../../../core/notifications/toast.service';
 import { catchError, EMPTY, finalize, tap } from 'rxjs';
@@ -56,14 +55,13 @@ function getErrorMessage(error: unknown): string {
   templateUrl: './job-details.html',
   styleUrl: './job-details.scss',
 })
-export class JobDetails implements OnInit {
+export class JobDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly jobService = inject(JobService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly candidateApplications = inject(CandidateApplicationsService);
   private readonly retryRequests = new Subject<void>();
   readonly isActing = signal(false);
   readonly pendingDelete = signal(false);
@@ -134,21 +132,6 @@ export class JobDetails implements OnInit {
     ),
     { initialValue: { status: 'loading' } },
   );
-
-  ngOnInit(): void {
-    if (this.authService.currentUser()?.role === 'candidate') {
-      this.candidateApplications
-        .loadMyApplications()
-        .pipe(
-          catchError((error: unknown) => {
-            console.error('Unable to load candidate application status.', error);
-            return EMPTY;
-          }),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe();
-    }
-  }
 
   retry(): void {
     this.retryRequests.next();

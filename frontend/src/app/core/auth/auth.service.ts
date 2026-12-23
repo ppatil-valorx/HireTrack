@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, firstValueFrom, from, map, Observable, switchMap, tap, throwError } from 'rxjs';
+import { catchError, finalize, firstValueFrom, from, map, of,Observable, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StorageService } from '../storage/storage.service';
 import { SUPPRESS_AUTH_REDIRECT, SUPPRESS_GLOBAL_ERROR_TOAST } from '../http/http-context.tokens';
@@ -86,32 +86,49 @@ export class AuthService {
     );
   }
 
-  private persistAuthenticationSession(session: AuthSession, operationId: number): Observable<AuthSession> {
-    return from(this.enqueueStorage(async () => {
+ 
+private persistAuthenticationSession(
+  session: AuthSession,
+  operationId: number
+): Observable<AuthSession> {
+  return from(
+    this.enqueueStorage(async () => {
       if (operationId !== this.operationId) return;
+
       await this.storage.setItem(AUTH_STORAGE_KEY, session);
+
       if (operationId === this.operationId) {
         this.session.set(session);
         this.loggingOut = false;
       }
-    })).pipe(switchMap(() => {
-      if (operationId !== this.operationId) return throwError(() => new Error('Authentication operation was superseded.'));
+    })
+  ).pipe(
+    switchMap(() => {
+      if (operationId !== this.operationId) {
+        return throwError(
+          () => new Error('Authentication operation was superseded.')
+        );
+      }
+
       this.authenticationPending = false;
-      return from(Promise.resolve(session));
-    }));
-  }
+
+      return of(session);
+    })
+  );
+}
+
 
   private restoreSession(): Observable<void> {
     const operationId = this.operationId;
     return from(this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY)).pipe(switchMap((storedSession) => {
-      if (operationId !== this.operationId || !storedSession) return from(Promise.resolve(undefined));
+      if (operationId !== this.operationId || !storedSession) return of(undefined);
       if (!this.isValidStoredSession(storedSession) || !this.hasNotExpired(storedSession)) {
         return from(this.removeStoredSession(operationId));
       }
       return this.http.get<AuthUser>(`${environment.apiBaseUrl}/auth/me`, {
         context: new HttpContext().set(SUPPRESS_AUTH_REDIRECT, true).set(SUPPRESS_GLOBAL_ERROR_TOAST, true),
       }).pipe(switchMap((user) => {
-        if (operationId !== this.operationId) return from(Promise.resolve(undefined));
+        if (operationId !== this.operationId) return of(undefined);
         const verifiedSession = { ...storedSession, user };
         return from(this.enqueueStorage(async () => {
           if (operationId !== this.operationId) return;
@@ -119,10 +136,10 @@ export class AuthService {
           if (operationId === this.operationId) this.session.set(verifiedSession);
         })).pipe(map(() => undefined));
       }), catchError((error: unknown) => {
-        if (operationId !== this.operationId) return from(Promise.resolve(undefined));
+        if (operationId !== this.operationId) return of(undefined);
         if (error instanceof HttpErrorResponse && error.status === 401) return from(this.removeStoredSession(operationId));
         console.error('Unable to restore the HireTrack authentication session.', error);
-        return from(Promise.resolve(undefined));
+        return of(undefined);
       }));
     }));
   }

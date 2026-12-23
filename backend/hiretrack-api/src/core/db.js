@@ -4,6 +4,8 @@ import fs from 'node:fs';
 // disk after each change, so data survives restarts. One server process only.
 export function openDatabase(filePath) {
   let state;
+  let transactionDepth = 0;
+  let transactionSnapshot;
   try {
     state = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   } catch (error) {
@@ -12,6 +14,7 @@ export function openDatabase(filePath) {
   state._sequences ??= {};
 
   function save() {
+    if (transactionDepth > 0) return;
     const json = JSON.stringify(state, null, 2);
     const tempFile = `${filePath}.tmp`;
     try {
@@ -70,5 +73,34 @@ export function openDatabase(filePath) {
     };
   }
 
-  return { collection, save, value: (key) => state[key] };
+  function transaction(operation) {
+    const outermost = transactionDepth === 0;
+    if (outermost) transactionSnapshot = JSON.stringify(state);
+    transactionDepth += 1;
+    let result;
+    try {
+      result = operation();
+    } catch (error) {
+      transactionDepth -= 1;
+      if (outermost && transactionSnapshot !== undefined) {
+        state = JSON.parse(transactionSnapshot);
+        transactionSnapshot = undefined;
+      }
+      throw error;
+    }
+    transactionDepth -= 1;
+    if (outermost) {
+      const snapshot = transactionSnapshot;
+      transactionSnapshot = undefined;
+      try {
+        save();
+      } catch (error) {
+        if (snapshot !== undefined) state = JSON.parse(snapshot);
+        throw error;
+      }
+    }
+    return result;
+  }
+
+  return { collection, save, transaction, value: (key) => state[key] };
 }

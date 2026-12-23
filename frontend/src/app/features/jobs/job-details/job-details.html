@@ -63,31 +63,14 @@
 
         @if (canShowApplyAction() && currentJobStatus(state.job) === 'open') {
           <section class="application-actions" aria-label="Job application">
-            @if (candidateApplications.hasApplied(state.job.id)) {
-              <!-- <p class="applied-message">You have already applied for this role.</p> -->
-              @if (candidateApplications.getApplicationForJob(state.job.id); as application) {
-                <a
-                  class="primary-button"
-                  [routerLink]="['/candidate/applications', application.id]"
-                  [queryParams]="{ returnUrl: '/jobs/' + state.job.id }"
-                >
-                  View application
-                </a>
-              } @else {
-                <a class="primary-button" routerLink="/candidate/applications">
-                  View My Applications
-                </a>
-              }
-            } @else {
-              <button
-                type="button"
-                class="primary-button"
-                id="apply-now"
-                (click)="applyForJob(state.job.id)"
-              >
-                Apply now
-              </button>
-            }
+            <button
+              type="button"
+              class="primary-button"
+              id="apply-now"
+              (click)="applyForJob(state.job.id)"
+            >
+              Apply now
+            </button>
           </section>
         }
 

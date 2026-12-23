@@ -147,11 +147,7 @@ export class RecruiterDashboard implements OnInit {
         }),
         catchError((error: unknown) => {
           const failure = getApiFailure(error);
-          this.actionError.set(
-            failure?.code === 'JOB_HAS_APPLICATIONS'
-              ? failure.message
-              : (failure?.message ?? 'The job could not be deleted.'),
-          );
+          this.actionError.set(failure?.message ?? 'The job could not be deleted.');
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -192,7 +188,7 @@ export class RecruiterDashboard implements OnInit {
     if (!currentAction) {
       return '';
     }
-    return `Deleting "${currentAction.job.title}" is permanent and cannot be undone.`;
+    return 'Are you sure you want to permanently delete this job? This action cannot be undone.';
   }
 
   actionConfirmLabel(): string {

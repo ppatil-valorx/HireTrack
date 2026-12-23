@@ -926,7 +926,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }
@@ -969,7 +969,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }
@@ -1097,7 +1097,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }
@@ -1768,14 +1768,14 @@
           }
         },
         {
-          "name": "Delete a job that has applications (409)",
+          "name": "Delete a job that has applications",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }
@@ -1946,7 +1946,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }
@@ -2207,7 +2207,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                  "pm.test('Status is 204', () => pm.expect(pm.response.code).to.eql(204));"
                 ]
               }
             }

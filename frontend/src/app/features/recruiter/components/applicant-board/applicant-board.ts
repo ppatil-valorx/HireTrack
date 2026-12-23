@@ -45,7 +45,7 @@ import {
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ToastService } from '../../../../core/notifications/toast.service';
-import { BackButton } from '../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../layout/navigation/back-button/back-button';
 import { InterviewScheduler } from '../interview-scheduler/interview-scheduler';
 
 const PIPELINE_STAGES = ['applied', 'screening', 'interview', 'offer', 'hired'] as const;

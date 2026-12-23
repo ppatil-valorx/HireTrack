@@ -49,7 +49,7 @@ export class Login {
             returnUrl?.startsWith('/') === true &&
             !returnUrl.startsWith('//') &&
             !returnUrl.includes('\\');
-          void this.router.navigateByUrl(isSafeInternalReturnUrl ? returnUrl : '/jobs');
+          void this.router.navigateByUrl(isSafeInternalReturnUrl ? returnUrl : '/jobs', {replaceUrl: true});
         }),
         catchError((error: unknown) => {
           const apiError = this.authService.getStoredApiError(error);

@@ -7,7 +7,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, map, tap } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { ToastService } from '../../../../../core/notifications/toast.service';
-import { BackButton } from '../../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
 import { JobDetail } from '../../../../jobs/job.models';
 import { JobService } from '../../../../jobs/job.service';
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';

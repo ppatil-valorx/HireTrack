@@ -7,7 +7,7 @@ import { Subject, catchError, combineLatest, map, of, startWith, switchMap } fro
 import { CandidateProfileService } from '../../../candidate/profile/services/candidate-profile.service';
 import { ApplicationStage, CandidateInterview } from '../../../candidate/applications/models/application.models';
 import { CandidateResume } from '../../../candidate/profile/models/candidate-profile.models';
-import { BackButton } from '../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../layout/navigation/back-button/back-button';
 import {
   RECRUITER_APPLICANT_STAGES,
   RecruiterApplicationDetails,

@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
 import { ToastService } from '../../../../core/notifications/toast.service';
-import { BackButton } from '../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../layout/navigation/back-button/back-button';
 import {
   EXPERIENCE_LEVEL_OPTIONS,
   JOB_TYPES,

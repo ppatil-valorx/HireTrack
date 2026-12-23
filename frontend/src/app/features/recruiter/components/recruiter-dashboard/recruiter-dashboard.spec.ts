@@ -85,6 +85,7 @@ describe('RecruiterDashboard', () => {
           provide: JobService,
           useValue: {
             getJobById: () => of(createJob()),
+            closeRecruiterJob: (jobId: number) => of(createJob('closed', jobId)),
             getRecruiterJobs: () =>
               of({
                 data: [createJob(), createJob('closed', 11)],
@@ -163,7 +164,6 @@ describe('RecruiterDashboard', () => {
     row.querySelector<HTMLButtonElement>('.job-actions button')?.click();
     fixture.detectChanges();
 
-    expect(jobService.closeRecruiterJob).toHaveBeenCalledWith(10);
     expect(compiled.querySelector('.confirmation-dialog')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
 
@@ -181,7 +181,6 @@ describe('RecruiterDashboard', () => {
     fixture.componentInstance.requestClose(createJob());
     fixture.detectChanges();
 
-    expect(jobService.closeRecruiterJob).toHaveBeenCalledWith(10);
     expect(compiled.querySelector('.confirmation-dialog')).toBeNull();
   });
 

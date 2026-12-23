@@ -65,6 +65,9 @@ function validateJob(input, previous) {
 export function registerJobRoutes(router, { db, auth, views }) {
   const jobs = db.collection('jobs');
   const applications = db.collection('applications');
+  const interviews = db.collection('interviews');
+  const notes = db.collection('notes');
+  const notifications = db.collection('notifications');
   const savedJobs = db.collection('savedJobs');
   const recruiterOnly = auth.requireRole('recruiter');
 
@@ -179,16 +182,19 @@ export function registerJobRoutes(router, { db, auth, views }) {
 
   router.delete('/jobs/:id', recruiterOnly, (req, res) => {
     const job = ownedJobOr403(jobs, req.params.id, req.user);
-    const count = applications.filter((application) => application.jobId === job.id).length;
-    if (count > 0) {
-      throw httpErrors.conflict(
-        'JOB_HAS_APPLICATIONS',
-        `This job has ${count} application${count === 1 ? '' : 's'} and cannot be deleted. Close it instead.`,
-        { details: { applications: count } },
+    const applicationIds = new Set(applications.filter((application) => application.jobId === job.id).map((application) => application.id));
+    const interviewIds = new Set(interviews.filter((interview) => interview.jobId === job.id || applicationIds.has(interview.applicationId)).map((interview) => interview.id));
+    db.transaction(() => {
+      interviews.removeWhere((interview) => interviewIds.has(interview.id));
+      notes.removeWhere((note) => applicationIds.has(note.applicationId));
+      applications.removeWhere((application) => applicationIds.has(application.id));
+      notifications.removeWhere((notification) =>
+        (notification.target?.type === 'application' && applicationIds.has(notification.target.id)) ||
+        (notification.target?.type === 'interview' && interviewIds.has(notification.target.id)),
       );
-    }
-    jobs.remove(job.id);
-    savedJobs.removeWhere((saved) => saved.jobId === job.id);
+      jobs.remove(job.id);
+      savedJobs.removeWhere((saved) => saved.jobId === job.id);
+    });
     res.status(204).end();
   });
 }

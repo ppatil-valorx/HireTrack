@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { CandidateInterview } from '../../../../candidate/applications/models/application.models';
 import { ToastService } from '../../../../../core/notifications/toast.service';
-import { BackButton } from '../../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
 import { CandidateInterviewResponseRequest } from '../../../../interviews/models/interview.models';
 import { InterviewsService } from '../../../../interviews/services/interviews.service';
 

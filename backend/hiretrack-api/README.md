@@ -341,7 +341,7 @@ The server enforces these rules even if the app forgets to.
 - `salaryMin` must be lower than `salaryMax`. A job has 1-15 skills, with no repeats.
 - `lastDateToApply` cannot be set to a past date.
 - Recruiters can change only their own jobs (`403`).
-- A job with applications cannot be deleted: `409 JOB_HAS_APPLICATIONS`. Close it instead.
+- Recruiters can permanently delete their own jobs. Related applications, interviews, notes, notifications and saved-job records are removed with the job.
 - A job whose last date has passed cannot be reopened until the date is changed: `409 DEADLINE_PASSED`.
 
 **Profile**

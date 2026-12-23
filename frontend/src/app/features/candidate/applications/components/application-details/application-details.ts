@@ -20,7 +20,7 @@ import { ApplicationWithdrawal } from '../application-withdrawal/application-wit
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
-import { BackButton } from '../../../../../core/navigation/back-button/back-button';
+import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
 
 const APPLICATION_REFRESH_INTERVAL_MS = 30_000;
 const APPLICATION_PIPELINE: readonly ApplicationStage[] = [
