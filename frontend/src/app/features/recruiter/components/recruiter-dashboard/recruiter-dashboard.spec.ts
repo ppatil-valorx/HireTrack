@@ -163,9 +163,9 @@ describe('RecruiterDashboard', () => {
     row.querySelector<HTMLButtonElement>('.job-actions button')?.click();
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.confirmation-dialog h2')?.textContent).toBe('Close this job?');
+    expect(jobService.closeRecruiterJob).toHaveBeenCalledWith(10);
+    expect(compiled.querySelector('.confirmation-dialog')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
-    fixture.componentInstance.cancelAction();
 
     row.querySelector<HTMLButtonElement>('.danger-button')?.click();
     fixture.detectChanges();
@@ -176,12 +176,13 @@ describe('RecruiterDashboard', () => {
     fixture.destroy();
   });
 
-  it('opens close confirmation without changing the job first', () => {
+  it('closes a job immediately without opening a confirmation dialog', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     fixture.componentInstance.requestClose(createJob());
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.confirmation-dialog h2')?.textContent).toBe('Close this job?');
+    expect(jobService.closeRecruiterJob).toHaveBeenCalledWith(10);
+    expect(compiled.querySelector('.confirmation-dialog')).toBeNull();
   });
 
   it('navigates from the rendered job card to recruiter details and redirects recruiters away from candidate details', async () => {

@@ -23,12 +23,21 @@
       <article class="job-detail-card">
         <app-back-button class="back-link" [fallbackUrl]="backFallbackUrl()" />
         @if (canManageApplicants()) {
+          <nav class="recruiter-job-actions" aria-label="Manage job">
           <a
             class="secondary-button recruiter-applicants-link"
             [routerLink]="['/recruiter/jobs', state.job.id, 'applicants']"
           >
             Manage applicants
           </a>
+          <a class="secondary-button" [routerLink]="['/recruiter/jobs', state.job.id, 'edit']">Edit</a>
+          @if (currentJobStatus(state.job) === 'open') {
+            <button type="button" class="warning-button" [disabled]="isActing()" (click)="closeJob(state.job)">Close</button>
+          } @else {
+            <button type="button" class="reopen-button" [disabled]="isActing()" (click)="reopenJob(state.job)">Reopen</button>
+          }
+          <button type="button" class="danger-button" [disabled]="isActing()" (click)="requestDelete()">Delete</button>
+          </nav>
         }
         <header>
           <div>
@@ -52,7 +61,7 @@
           <p class="salary-range">{{ formatSalary(state.job) }} <span>per year</span></p>
         </header>
 
-        @if (canShowApplyAction() && state.job.status === 'open') {
+        @if (canShowApplyAction() && currentJobStatus(state.job) === 'open') {
           <section class="application-actions" aria-label="Job application">
             @if (candidateApplications.hasApplied(state.job.id)) {
               <!-- <p class="applied-message">You have already applied for this role.</p> -->
@@ -115,6 +124,16 @@
           </section>
         }
       </article>
+      @if (pendingDelete()) {
+        <app-confirmation-dialog
+          title="Delete this job?"
+          [message]="'Deleting ' + state.job.title + ' is permanent and cannot be undone.'"
+          confirmLabel="Delete job"
+          [isProcessing]="isActing()"
+          (cancel)="cancelDelete()"
+          (confirm)="deleteJob(state.job)"
+        />
+      }
     }
   }
 </section>

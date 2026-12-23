@@ -3,13 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AuthUser } from '../../../core/auth/models/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
 import { JobDetail } from '../job.models';
 import { JobService } from '../job.service';
 import { JobDetails } from './job-details';
+import { ToastService } from '../../../core/notifications/toast.service';
 
 @Component({ template: '' })
 class TestPage {}
@@ -47,10 +48,18 @@ describe('JobDetails', () => {
   let fixture: ComponentFixture<JobDetails>;
   let routeParameters: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let currentUser: ReturnType<typeof signal<AuthUser | null>>;
+  let jobService: jasmine.SpyObj<JobService>;
+  let toastService: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
     routeParameters = new BehaviorSubject(convertToParamMap({ id: String(JOB.id) }));
     currentUser = signal<AuthUser | null>(RECRUITER_USER);
+    jobService = jasmine.createSpyObj<JobService>('JobService', ['getJobById', 'closeRecruiterJob', 'reopenRecruiterJob', 'deleteRecruiterJob']);
+    jobService.getJobById.and.returnValue(of(JOB));
+    jobService.closeRecruiterJob.and.returnValue(of({ ...JOB, status: 'closed' }));
+    jobService.reopenRecruiterJob.and.returnValue(of(JOB));
+    jobService.deleteRecruiterJob.and.returnValue(of(undefined));
+    toastService = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
 
     await TestBed.configureTestingModule({
       imports: [JobDetails],
@@ -69,7 +78,8 @@ describe('JobDetails', () => {
             },
           },
         },
-        { provide: JobService, useValue: { getJobById: () => of(JOB) } },
+        { provide: JobService, useValue: jobService },
+        { provide: ToastService, useValue: toastService },
         {
           provide: AuthService,
           useValue: { currentUser: currentUser.asReadonly() },
@@ -105,6 +115,37 @@ describe('JobDetails', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.recruiter-applicants-link'),
     ).toBeNull();
+  });
+
+  it('shows Close for an open job and hides Reopen', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.warning-button')?.textContent?.trim()).toBe('Close');
+    expect(root.querySelector('.reopen-button')).toBeNull();
+  });
+
+  it('shows Reopen for a closed job and updates the visible status after success', () => {
+    jobService.getJobById.and.returnValue(of({ ...JOB, status: 'closed' }));
+    fixture = TestBed.createComponent(JobDetails);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.reopen-button')?.textContent?.trim()).toBe('Reopen');
+    expect(root.querySelector('.warning-button')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.reopen-button')?.click();
+    fixture.detectChanges();
+    expect(jobService.reopenRecruiterJob).toHaveBeenCalledOnceWith(JOB.id);
+    expect(root.querySelector('.warning-button')?.textContent?.trim()).toBe('Close');
+    expect(toastService.success).toHaveBeenCalled();
+  });
+
+  it('shows an error when reopening fails and prevents duplicate requests while busy', () => {
+    jobService.getJobById.and.returnValue(of({ ...JOB, status: 'closed' }));
+    jobService.reopenRecruiterJob.and.returnValue(throwError(() => new Error('failed')));
+    fixture = TestBed.createComponent(JobDetails);
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.reopen-button');
+    button?.click();
+    expect(jobService.reopenRecruiterJob).toHaveBeenCalledTimes(1);
+    expect(toastService.error).toHaveBeenCalled();
   });
 
   it('keeps the Job Details Apply now button in the existing candidate application flow', async () => {

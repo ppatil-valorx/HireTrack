@@ -191,6 +191,20 @@ export class JobList implements OnInit {
 
   constructor() {
     effect(() => {
+      const currentUser = this.authService.currentUser();
+      const candidateId = currentUser?.role === 'candidate' ? currentUser.id : null;
+      this.candidateApplications.setCandidate(candidateId);
+      if (candidateId !== null) {
+        this.candidateApplications.loadMyApplications().pipe(
+          catchError((error: unknown) => {
+            console.error('Unable to load candidate application status.', error);
+            return EMPTY;
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        ).subscribe();
+      }
+    });
+    effect(() => {
       const currentSearch = this.listingState().searchQuery;
       if (this.searchControl.value !== currentSearch) {
         this.searchControl.setValue(currentSearch, { emitEvent: false });
@@ -199,19 +213,6 @@ export class JobList implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.authService.currentUser()?.role === 'candidate') {
-      this.candidateApplications
-        .loadMyApplications()
-        .pipe(
-          catchError((error: unknown) => {
-            console.error('Unable to load candidate application status.', error);
-            return EMPTY;
-          }),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe();
-    }
-
     this.searchControl.valueChanges
       .pipe(
         map((searchQuery) => searchQuery.trim()),

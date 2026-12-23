@@ -26,7 +26,8 @@ export class BackButton {
 
   goBack(): void {
     if (this.hasMeaningfulApplicationHistory()) {
-      this.location.back();
+      // this.location.back();
+      history.back()
       return;
     }
 

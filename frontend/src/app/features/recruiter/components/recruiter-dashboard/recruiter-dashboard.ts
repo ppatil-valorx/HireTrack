@@ -14,8 +14,7 @@ interface ApiFailure {
   message: string;
 }
 
-type DashboardAction =
-  { type: 'close'; job: RecruiterJob } | { type: 'delete'; job: RecruiterJob } | null;
+type DashboardAction = { type: 'delete'; job: RecruiterJob } | null;
 
 function getApiFailure(error: unknown): ApiFailure | null {
   if (!(error instanceof HttpErrorResponse) || !error.error || typeof error.error !== 'object') {
@@ -77,11 +76,20 @@ export class RecruiterDashboard implements OnInit {
   }
 
   requestClose(job: RecruiterJob): void {
-    if (this.isActing()) {
-      return;
-    }
-    this.actionError.set('');
-    this.action.set({ type: 'close', job });
+    if (this.isActing()) return;
+    this.isActing.set(true);
+    this.jobService.closeRecruiterJob(job.id).pipe(
+      tap((updatedJob) => {
+        this.updateJob(updatedJob);
+        this.toastService.success(`"${job.title}" was closed.`);
+      }),
+      catchError((error: unknown) => {
+        this.toastService.error(getApiFailure(error)?.message ?? 'The job could not be closed.');
+        return EMPTY;
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isActing.set(false)),
+    ).subscribe();
   }
 
   openJobDetails(job: RecruiterJob, event: MouseEvent): void {
@@ -128,26 +136,6 @@ export class RecruiterDashboard implements OnInit {
 
     this.isActing.set(true);
     this.actionError.set('');
-
-    if (currentAction.type === 'close') {
-      this.jobService
-        .closeRecruiterJob(currentAction.job.id)
-        .pipe(
-          tap((updatedJob) => this.updateJob(updatedJob)),
-          tap(() => {
-            this.action.set(null);
-            this.toastService.success(`"${currentAction.job.title}" was closed.`);
-          }),
-          catchError((error: unknown) => {
-            this.actionError.set(getApiFailure(error)?.message ?? 'The job could not be closed.');
-            return EMPTY;
-          }),
-          takeUntilDestroyed(this.destroyRef),
-          finalize(() => this.isActing.set(false)),
-        )
-        .subscribe();
-      return;
-    }
 
     this.jobService
       .deleteRecruiterJob(currentAction.job.id)
@@ -196,8 +184,7 @@ export class RecruiterDashboard implements OnInit {
   }
 
   actionTitle(): string {
-    const currentAction = this.action();
-    return currentAction?.type === 'delete' ? 'Delete job permanently?' : 'Close this job?';
+    return 'Delete job permanently?';
   }
 
   actionMessage(): string {
@@ -205,14 +192,11 @@ export class RecruiterDashboard implements OnInit {
     if (!currentAction) {
       return '';
     }
-    if (currentAction.type === 'delete') {
-      return `Deleting "${currentAction.job.title}" is permanent and cannot be undone.`;
-    }
-    return `Closing "${currentAction.job.title}" will stop candidates from applying.`;
+    return `Deleting "${currentAction.job.title}" is permanent and cannot be undone.`;
   }
 
   actionConfirmLabel(): string {
-    return this.action()?.type === 'delete' ? 'Delete job' : 'Close job';
+    return 'Delete job';
   }
 
   private updateJob(updatedJob: RecruiterJob): void {

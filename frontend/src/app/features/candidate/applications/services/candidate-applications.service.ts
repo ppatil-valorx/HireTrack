@@ -18,6 +18,8 @@ export class CandidateApplicationsService {
   private readonly applicationsState = signal<CandidateApplication[]>([]);
   private readonly hasLoadedApplications = signal(false);
   private applicationsRequest$: Observable<CandidateApplication[]> | null = null;
+  private requestVersion = 0;
+  private activeCandidateId: number | null = null;
 
   readonly applications = this.applicationsState.asReadonly();
   readonly appliedJobIds = computed(
@@ -32,6 +34,17 @@ export class CandidateApplicationsService {
   readonly isLoadingApplications = signal(false);
   readonly applicationStatusError = signal<string | null>(null);
 
+  setCandidate(candidateId: number | null): void {
+    if (candidateId === this.activeCandidateId) return;
+    this.activeCandidateId = candidateId;
+    ++this.requestVersion;
+    this.applicationsRequest$ = null;
+    this.applicationsState.set([]);
+    this.hasLoadedApplications.set(false);
+    this.applicationStatusError.set(null);
+    this.isLoadingApplications.set(false);
+  }
+
   loadMyApplications(forceRefresh = false): Observable<CandidateApplication[]> {
     if (!forceRefresh && this.hasLoadedApplications()) {
       return of(this.applicationsState());
@@ -44,6 +57,7 @@ export class CandidateApplicationsService {
     this.isLoadingApplications.set(true);
     this.applicationStatusError.set(null);
 
+    const requestVersion = this.requestVersion;
     const request$ = this.getApplicationsPage(1).pipe(
       expand((page) =>
         page.meta.page < page.meta.totalPages
@@ -55,16 +69,22 @@ export class CandidateApplicationsService {
         [] as CandidateApplication[],
       ),
       tap((applications) => {
-        this.applicationsState.set(applications);
-        this.hasLoadedApplications.set(true);
+        if (requestVersion === this.requestVersion) {
+          this.applicationsState.set(applications);
+          this.hasLoadedApplications.set(true);
+        }
       }),
       catchError((error: unknown) => {
-        this.applicationStatusError.set('Application status could not be loaded.');
+        if (requestVersion === this.requestVersion) {
+          this.applicationStatusError.set('Application status could not be loaded.');
+        }
         return throwError(() => error);
       }),
       finalize(() => {
-        this.isLoadingApplications.set(false);
-        this.applicationsRequest$ = null;
+        if (requestVersion === this.requestVersion) {
+          this.isLoadingApplications.set(false);
+          this.applicationsRequest$ = null;
+        }
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );

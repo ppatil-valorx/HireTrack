@@ -171,6 +171,55 @@
   text-decoration: none;
 }
 
+.recruiter-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.recruiter-job-actions button,
+.recruiter-job-actions a {
+  min-height: 42px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.recruiter-job-actions .warning-button {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.recruiter-job-actions .danger-button {
+  border-color: #dc2626;
+  background: #db5050;
+  color: #fff;
+}
+
+.recruiter-job-actions .reopen-button {
+  border-color: #15803d;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.recruiter-job-actions button:hover,
+.recruiter-job-actions a:hover {
+  filter: brightness(0.80);
+}
+
+.recruiter-job-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .recruiter-applicants-link:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;

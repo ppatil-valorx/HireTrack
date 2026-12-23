@@ -55,6 +55,7 @@ describe('JobList', () => {
           provide: CandidateApplicationsService,
           useValue: {
             applicationStatusError: () => null,
+            setCandidate: () => undefined,
             loadMyApplications: () => of([]),
           },
         },

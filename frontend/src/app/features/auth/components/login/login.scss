@@ -51,7 +51,7 @@
 
 .password-toggle {
   position: absolute;
-  top: 50%;
+  top: 13%;
   right: 0.5rem;
   display: grid;
   width: 2.5rem;
@@ -62,7 +62,7 @@
   border-radius: 0.35rem;
   background: transparent;
   color: #1d4ed8;
-  transform: translateY(-50%);
+  transform: translateY(0%);
   cursor: pointer;
 
   svg {

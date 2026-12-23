@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   combineLatest,
-  catchError,
+  
   distinctUntilChanged,
-  EMPTY,
+
   map,
   of,
   startWith,
@@ -20,6 +20,9 @@ import { getJobApplyUrl, getJobDetailsUrl, getSafeReturnUrl } from '../job-navig
 import { AuthService } from '../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
 import { BackButton } from '../../../core/navigation/back-button/back-button';
+import { ConfirmationDialog } from '../../../core/confirmation/confirmation-dialog';
+import { ToastService } from '../../../core/notifications/toast.service';
+import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
 type JobDetailsState =
   | { status: 'loading' }
@@ -49,7 +52,7 @@ function getErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-job-details',
-  imports: [BackButton, DatePipe, RouterLink],
+  imports: [BackButton, ConfirmationDialog, DatePipe, RouterLink],
   templateUrl: './job-details.html',
   styleUrl: './job-details.scss',
 })
@@ -58,9 +61,14 @@ export class JobDetails implements OnInit {
   private readonly jobService = inject(JobService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   readonly candidateApplications = inject(CandidateApplicationsService);
   private readonly retryRequests = new Subject<void>();
+  readonly isActing = signal(false);
+  readonly pendingDelete = signal(false);
+  readonly actionError = signal('');
+  readonly statusOverride = signal<'open' | 'closed' | null>(null);
   readonly canShowApplyAction = computed(() => {
     const currentUser = this.authService.currentUser();
     return currentUser === null || currentUser.role === 'candidate';
@@ -160,6 +168,74 @@ export class JobDetails implements OnInit {
     if (currentUser.role === 'candidate') {
       void this.router.navigateByUrl(getJobApplyUrl(this.router, jobId, this.returnUrl()));
     }
+  }
+
+  editJob(jobId: number): void {
+    void this.router.navigate(['/recruiter/jobs', jobId, 'edit']);
+  }
+
+  closeJob(job: JobDetail): void {
+    if (this.isActing() || job.status === 'closed') return;
+    this.isActing.set(true);
+    this.jobService.closeRecruiterJob(job.id).pipe(
+      tap((updatedJob) => {
+        this.statusOverride.set(updatedJob.status);
+        this.toastService.success(`"${job.title}" was closed.`);
+      }),
+      catchError((error: unknown) => {
+        this.toastService.error(getErrorMessage(error));
+        return EMPTY;
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isActing.set(false)),
+    ).subscribe();
+  }
+
+  reopenJob(job: JobDetail): void {
+    if (this.isActing() || this.currentJobStatus(job) === 'open') return;
+    this.isActing.set(true);
+    this.jobService.reopenRecruiterJob(job.id).pipe(
+      tap((updatedJob) => {
+        this.statusOverride.set(updatedJob.status);
+        this.toastService.success(`"${job.title}" was reopened.`);
+      }),
+      catchError((error: unknown) => {
+        this.toastService.error(getErrorMessage(error));
+        return EMPTY;
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isActing.set(false)),
+    ).subscribe();
+  }
+
+  currentJobStatus(job: JobDetail): JobDetail['status'] {
+    return this.statusOverride() ?? job.status;
+  }
+
+  requestDelete(): void {
+    if (!this.isActing()) this.pendingDelete.set(true);
+  }
+
+  cancelDelete(): void {
+    if (!this.isActing()) this.pendingDelete.set(false);
+  }
+
+  deleteJob(job: JobDetail): void {
+    if (this.isActing()) return;
+    this.isActing.set(true);
+    this.jobService.deleteRecruiterJob(job.id).pipe(
+      tap(() => {
+        this.pendingDelete.set(false);
+        this.toastService.success(`"${job.title}" was deleted.`);
+        void this.router.navigate(['/recruiter']);
+      }),
+      catchError((error: unknown) => {
+        this.toastService.error(getErrorMessage(error));
+        return EMPTY;
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.isActing.set(false)),
+    ).subscribe();
   }
 
   formatSalary(job: JobDetail): string {
