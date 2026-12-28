@@ -1,11 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { CandidateProfileService } from '../../../candidate/profile/services/candidate-profile.service';
 import { CandidateProfile } from '../../../candidate/profile/models/candidate-profile.models';
 import { CandidateInterview } from '../../../candidate/applications/models/application.models';
+import { InterviewsService } from '../../../interviews/services/interviews.service';
 import { RecruiterApplicationDetails } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
+import { ToastService } from '../../../../core/notifications/toast.service';
+import { InterviewScheduler } from '../applicant-board/interview-scheduler/interview-scheduler';
 import { ApplicantDetails } from './applicant-details';
 
 function createApplication(jobId = 46): RecruiterApplicationDetails {
@@ -119,12 +123,14 @@ describe('ApplicantDetails', () => {
   let fixture: ComponentFixture<ApplicantDetails>;
   let routeParameters: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let application: RecruiterApplicationDetails;
+  let detailRequestCount: number;
 
   beforeEach(async () => {
     routeParameters = new BehaviorSubject(
       convertToParamMap({ jobId: '46', applicationId: 'application-7' }),
     );
     application = createApplication();
+    detailRequestCount = 0;
 
     await TestBed.configureTestingModule({
       imports: [ApplicantDetails],
@@ -136,11 +142,21 @@ describe('ApplicantDetails', () => {
         },
         {
           provide: RecruiterApplicantsService,
-          useValue: { getApplicationDetails: () => of(application) },
+          useValue: {
+            getApplicationDetails: () => {
+              detailRequestCount += 1;
+              return of(application);
+            },
+          },
         },
         {
           provide: CandidateProfileService,
           useValue: { getResumeUrl: (resume: { url: string }) => resume.url },
+        },
+        { provide: InterviewsService, useValue: {} },
+        {
+          provide: ToastService,
+          useValue: { success: () => undefined, error: () => undefined },
         },
       ],
     }).compileComponents();
@@ -182,6 +198,7 @@ describe('ApplicantDetails', () => {
     expect(root.textContent).toContain("Candidate's reschedule note");
     expect(root.textContent).toContain(note);
     expect(root.querySelectorAll('.candidate-reschedule-note')).toHaveLength(1);
+    expect(root.querySelector('.interviews-heading .primary-button')).toBeNull();
   });
 
   it('does not show a pending warning after the request is resolved', () => {
@@ -194,4 +211,112 @@ describe('ApplicantDetails', () => {
     expect(root.textContent).not.toContain('Reschedule requested');
     expect(root.querySelector('.candidate-reschedule-note')).toBeNull();
   });
+
+  it('shows only Schedule interview when there are no interviews', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const scheduleButton = root.querySelector<HTMLButtonElement>(
+      '.interviews-heading .primary-button',
+    );
+    expect(scheduleButton?.textContent).toContain('Schedule interview');
+    expect(root.querySelectorAll('.interview-card .secondary-button')).toHaveLength(0);
+
+    scheduleButton?.click();
+    fixture.detectChanges();
+    const scheduler = fixture.debugElement.query(By.directive(InterviewScheduler))
+      .componentInstance as InterviewScheduler;
+    expect(scheduler.existingInterview()).toBeNull();
+    expect(scheduler.isRescheduling()).toBe(false);
+  });
+
+  it('shows only Reschedule for an active interview and populates the existing slot', () => {
+    const interview = createInterview('interview-scheduled', 'scheduled', null);
+    application.interviews = [interview];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.interviews-heading .primary-button')).toBeNull();
+    fixture.componentInstance.openInterviewScheduler();
+    expect(fixture.componentInstance.isInterviewSchedulerOpen()).toBe(false);
+    const rescheduleButton = root.querySelector<HTMLButtonElement>(
+      '.interview-card .secondary-button',
+    );
+    expect(rescheduleButton?.textContent).toContain('Reschedule');
+    rescheduleButton?.click();
+    fixture.detectChanges();
+
+    const scheduler = fixture.debugElement.query(By.directive(InterviewScheduler))
+      .componentInstance as InterviewScheduler;
+    const localStart = new Date(interview.startAt);
+    expect(scheduler.existingInterview()).toEqual(interview);
+    expect(scheduler.isRescheduling()).toBe(true);
+    expect(scheduler.form.controls.date.value).toBe(
+      `${localStart.getFullYear()}-${String(localStart.getMonth() + 1).padStart(2, '0')}-${String(localStart.getDate()).padStart(2, '0')}`,
+    );
+    expect(scheduler.form.controls.time.value).toBe(
+      `${String(localStart.getHours()).padStart(2, '0')}:${String(localStart.getMinutes()).padStart(2, '0')}`,
+    );
+    expect(scheduler.form.controls.durationMinutes.value).toBe(interview.durationMinutes);
+    expect(scheduler.form.controls.mode.value).toBe(interview.mode);
+    expect(scheduler.form.controls.meetingUrl.value).toBe(interview.location);
+  });
+
+  it('ignores cancelled interviews when deciding whether a replacement can be scheduled', () => {
+    const cancelled = createInterview('interview-cancelled', 'cancelled', null);
+    const active = createInterview('interview-active', 'reschedule-requested', 'Please reschedule.');
+    application.interviews = [cancelled, active];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.interviews-heading .primary-button')).toBeNull();
+    expect(root.querySelectorAll('.interview-card .secondary-button')).toHaveLength(1);
+
+    application.interviews = [cancelled];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+
+    expect(
+      root.querySelector('.interviews-heading .primary-button')?.textContent,
+    ).toContain('Schedule interview');
+    expect(root.querySelectorAll('.interview-card .secondary-button')).toHaveLength(0);
+  });
+
+  it('refreshes interview details after the scheduler reports a successful save', () => {
+    const existing = createInterview('interview-scheduled', 'scheduled', null);
+    application.interviews = [existing];
+    fixture.componentInstance.retry();
+    fixture.detectChanges();
+    const requestsBeforeSave = detailRequestCount;
+
+    const updated = {
+      ...existing,
+      startAt: '2027-01-06T12:15:00.000Z',
+      endAt: '2027-01-06T13:15:00.000Z',
+      durationMinutes: 60,
+      mode: 'onsite' as const,
+      location: 'HireTrack Pune office',
+    };
+    application.interviews = [updated];
+    fixture.componentInstance.onInterviewSaved();
+    fixture.detectChanges();
+
+    expect(detailRequestCount).toBe(requestsBeforeSave + 1);
+    expect(rootText(fixture)).toContain('HireTrack Pune office');
+    expect(rootText(fixture)).toContain('60 minutes');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '.interviews-heading .primary-button',
+      ),
+    ).toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.interview-card .secondary-button',
+      ),
+    ).toHaveLength(1);
+  });
 });
+
+function rootText(fixture: ComponentFixture<ApplicantDetails>): string {
+  return (fixture.nativeElement as HTMLElement).textContent ?? '';
+}

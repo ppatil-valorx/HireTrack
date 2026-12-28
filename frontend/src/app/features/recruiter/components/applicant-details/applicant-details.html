@@ -66,7 +66,10 @@
           <section aria-labelledby="interviews-title">
             <div class="interviews-heading">
               <h2 id="interviews-title">Interviews</h2>
-              @if (detailsState.application.stage === 'interview') {
+              @if (
+                detailsState.application.stage === 'interview' &&
+                !hasActiveInterview(detailsState.application.interviews)
+              ) {
                 <button type="button" class="primary-button" (click)="openInterviewScheduler()">
                   Schedule interview
                 </button>

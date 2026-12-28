@@ -96,6 +96,13 @@ export class ApplicantDetails {
   }
 
   openInterviewScheduler(): void {
+    const currentState = this.state();
+    if (
+      currentState.status !== 'loaded' ||
+      this.hasActiveInterview(currentState.application.interviews)
+    ) {
+      return;
+    }
     this.interviewBeingRescheduled.set(null);
     this.isInterviewSchedulerOpen.set(true);
   }
@@ -117,6 +124,10 @@ export class ApplicantDetails {
 
   canRescheduleInterview(interview: CandidateInterview): boolean {
     return interview.status !== 'cancelled' && Date.parse(interview.endAt) > Date.now();
+  }
+
+  hasActiveInterview(interviews: readonly CandidateInterview[]): boolean {
+    return interviews.some((interview) => this.canRescheduleInterview(interview));
   }
 
   getStageLabel(stage: ApplicationStage): string {
