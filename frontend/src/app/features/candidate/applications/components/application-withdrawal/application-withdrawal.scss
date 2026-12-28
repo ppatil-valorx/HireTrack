@@ -11,11 +11,11 @@
 }
 
 .withdraw-action-button:hover{
-  background: #dc2626;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--on-accent);
 }
 .withdraw-action-button.text-button {
-  color: #b91c1c;
+  color: var(--text-red);
   background: transparent;
   border: 0;
 }
@@ -24,8 +24,8 @@
   justify-self: start;
   min-height: 2.65rem;
   padding: 0.55rem 0.9rem;
-  color: #ffffff;
-  background: #b91c1c;
+  color: var(--on-accent);
+  background: var(--danger);
   border: 0;
   border-radius: 0.45rem;
 }
@@ -37,7 +37,7 @@
 
 .withdraw-action-button:focus-visible,
 .withdrawal-dialog-actions button:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -48,7 +48,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(15 23 42 / 55%);
+  background: var(--backdrop);
   pointer-events: auto;
 }
 
@@ -57,10 +57,10 @@
   z-index: 1;
   width: min(32rem, 100%);
   padding: 1.5rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: #ffffff;
-  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
 }
 
 .withdrawal-dialog h2,
@@ -69,24 +69,24 @@
 }
 
 .withdrawal-dialog h2 {
-  color: #0f172a;
+  color: var(--text);
   font-size: 1.2rem;
 }
 
 #withdrawal-dialog-message {
   margin-top: 0.65rem;
-  color: #475569;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
 .withdrawal-progress {
   margin-top: 0.75rem !important;
-  color: #475569;
+  color: var(--text-2);
 }
 
 .withdrawal-error {
   margin-top: 0.75rem !important;
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .withdrawal-dialog-actions {
@@ -108,14 +108,14 @@
 }
 
 .withdrawal-cancel-button {
-  border-color: #cbd5e1 !important;
-  background: #ffffff;
-  color: #334155;
+  border-color: var(--border-2) !important;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .withdrawal-confirm-button {
-  background: #b91c1c;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--on-accent);
 }
 
 .withdrawal-dialog-actions button:disabled {

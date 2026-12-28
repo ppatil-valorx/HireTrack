@@ -3,12 +3,12 @@
   gap: 1.25rem;
   width: min(760px, 100%);
   margin: 0 auto;
-  color: #1f2937;
+  color: var(--text);
 }
 
 .back-link,
 .state-message a {
-  color: #1d4ed8;
+  color: var(--link);
   font-weight: 700;
       text-decoration: underline;
 
@@ -25,11 +25,11 @@
 }
 
 .page-heading > p:last-child {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .eyebrow {
-  color: #1d4ed8;
+  color: var(--link);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -42,14 +42,14 @@
   display: grid;
   gap: 1rem;
   padding: clamp(1.1rem, 4vw, 2rem);
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
 }
 
 .eligibility-card {
-  border-color: #fed7aa;
-  background: #fffaf5;
+  border-color: var(--border-amber);
+  background: var(--surface-amber);
 }
 
 .eligibility-card h2,
@@ -71,14 +71,14 @@
 }
 
 .form-field label {
-  color: #334155;
+  color: var(--text);
   font-weight: 700;
 }
 
 .form-field label span,
 .character-count,
 .privacy-note {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.9rem;
   font-weight: 400;
 }
@@ -87,10 +87,10 @@
 .form-field textarea {
   width: 100%;
   padding: 0.7rem 0.8rem;
-  color: #0f172a;
+  color: var(--text);
   font: inherit;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface);
+  border: 1px solid var(--border-2);
   border-radius: 0.45rem;
 }
 
@@ -106,7 +106,7 @@
 .form-field textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -116,7 +116,7 @@ a:focus-visible {
 
 .field-error,
 .error-message {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .error-message {
@@ -134,11 +134,11 @@ a:focus-visible {
   justify-self: start;
   min-height: 2.75rem;
   padding: 0.6rem 1rem;
-  color: #ffffff;
+  color: var(--on-accent);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
-  background: #1d4ed8;
+  background: var(--accent);
   border: 0;
   border-radius: 0.45rem;
   cursor: pointer;
@@ -155,6 +155,6 @@ a:focus-visible {
 }
 
 .error-state {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: var(--border-red);
+  background: var(--surface-red);
 }

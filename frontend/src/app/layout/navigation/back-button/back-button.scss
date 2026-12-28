@@ -9,9 +9,9 @@
   height: 2.5rem;
   place-items: center;
   padding: 0;
-  color: #1d4ed8;
-  background: #ffffff;
-  border: 1px solid #bfdbfe;
+  color: var(--link);
+  background: var(--surface);
+  border: 1px solid var(--border-blue);
   border-radius: 0.5rem;
   cursor: pointer;
   transition:
@@ -22,18 +22,18 @@
 }
 
 .back-button:hover {
-  color: #1e40af;
-  background: #eff6ff;
-  border-color: #1d4ed8;
+  color: var(--text-blue);
+  background: var(--surface-blue);
+  border-color: var(--border-blue);
 }
 
 .back-button:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .back-button:active {
-  background: #dbeafe;
+  background: var(--surface-blue-2);
 }
 
 .back-button svg {

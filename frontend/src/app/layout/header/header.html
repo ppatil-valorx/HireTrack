@@ -2,6 +2,34 @@
   <a class="app-name" routerLink="/jobs">HireTrack</a>
 
   <div class="header-actions">
+    <button
+      class="theme-toggle"
+      type="button"
+      [attr.aria-label]="
+        themeService.theme() === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'
+      "
+      (click)="themeService.toggleTheme()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+        focusable="false"
+      >
+        @if (themeService.theme() === 'light') {
+          <circle cx="12" cy="12" r="3.5" />
+          <path
+            d="M12 2.5v2M12 19.5v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2.5 12h2m15 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
+          />
+        } @else {
+          <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" />
+        }
+      </svg>
+      <span>{{ themeService.theme() === 'light' ? 'Light Mode' : 'Dark Mode' }}</span>
+    </button>
+
     <nav class="main-navigation" aria-label="Primary navigation">
       @if (authService.currentUser()?.role !== 'recruiter') {
         <a

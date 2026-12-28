@@ -12,13 +12,13 @@
   gap: 1.5rem;
   padding: 0.8rem 1.5rem;
   overflow: visible;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .app-name {
   flex: 0 0 auto;
-  color: #1d4ed8;
+  color: var(--link);
   font-size: 1.25rem;
   font-weight: 800;
   text-decoration: none;
@@ -31,6 +31,40 @@
   gap: 0.75rem;
   min-width: 0;
   margin-left: auto;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border-2);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--border-blue);
+  background: var(--surface-blue);
+  color: var(--link);
+}
+
+.theme-toggle svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .main-navigation {
@@ -46,23 +80,23 @@
   min-height: 2.5rem;
   padding: 0.5rem 0.8rem;
   border-radius: 0.5rem;
-  color: #334155;
+  color: var(--text);
   font-weight: 600;
   text-decoration: none;
-  border: 1.5px solid #1d61b6;
+  border: 1.5px solid var(--border-blue);
   transition:
     color 150ms ease,
     background-color 150ms ease;
 }
 
 .nav-link:hover {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--surface-blue-2);
+  color: var(--text-blue);
 }
 
 .nav-link.is-active {
-  background: #cce6fd;
-  color: #1d4ed8;
+  background: var(--surface-blue-3);
+  color: var(--link);
 }
 
 .account-menu {
@@ -78,11 +112,11 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0.35rem 0.55rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #f8fafc;
-  border: 1.5px solid #1d61b6;
-  color: #334155;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-blue);
+  color: var(--text);
   cursor: pointer;
   transition:
     color 150ms ease,
@@ -94,17 +128,18 @@
 .account-toggle:hover,
 .account-toggle[aria-expanded='true'],
 .account-route-active .account-toggle {
-  border-color: #1d4ed8;
-  background: #cae6ff;
-  color: #1d4ed8;
+  border-color: var(--border-blue);
+  background: var(--surface-blue-3);
+  color: var(--link);
 }
 
 .account-toggle:focus-visible,
+.theme-toggle:focus-visible,
 .nav-link:focus-visible,
 .account-menu-item:focus-visible,
 .logout-confirmation button:focus-visible,
 .app-name:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -127,10 +162,10 @@
   gap: 0.15rem;
   width: min(17rem, calc(100vw - 2rem));
   padding: 0.4rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  background: #ffffff;
-  box-shadow: 0 12px 30px rgb(15 23 42 / 14%);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
 }
 
 .account-dropdown[hidden] {
@@ -147,7 +182,7 @@
   border: 0;
   border-radius: 0.45rem;
   background: transparent;
-  color: #334155;
+  color: var(--text);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -166,24 +201,24 @@
 
 .account-menu-item:hover,
 .account-menu-item.is-active {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--surface-blue);
+  color: var(--link);
 }
 
 .account-menu-separator {
   width: auto;
   margin: 0.3rem 0.5rem;
   border: 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .account-menu-item.logout-menu-item {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .account-menu-item.logout-menu-item:hover {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--surface-red);
+  color: var(--text-red);
 }
 
 .dialog-backdrop {
@@ -193,16 +228,16 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(15 23 42 / 55%);
+  background: var(--backdrop);
 }
 
 .logout-confirmation {
   width: min(30rem, 100%);
   padding: 1.5rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: #ffffff;
-  box-shadow: 0 16px 48px rgb(15 23 42 / 25%);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
 }
 
 .logout-confirmation h2,
@@ -211,13 +246,13 @@
 }
 
 .logout-confirmation h2 {
-  color: #0f172a;
+  color: var(--text);
   font-size: 1.2rem;
 }
 
 .logout-confirmation p {
   margin-top: 0.65rem;
-  color: #475569;
+  color: var(--text-2);
   line-height: 1.5;
 }
 
@@ -240,14 +275,14 @@
 }
 
 .dialog-cancel-button {
-  border-color: #cbd5e1 !important;
-  background: #ffffff;
-  color: #334155;
+  border-color: var(--border-2) !important;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .dialog-confirm-button {
-  background: #b91c1c;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--on-accent);
 }
 
 @media (max-width: 600px) {
@@ -260,6 +295,12 @@
   .header-actions {
     flex: 1 1 100%;
     gap: 0.5rem;
+  }
+
+  .theme-toggle {
+    min-height: 2.4rem;
+    padding-inline: 0.5rem;
+    font-size: 0.78rem;
   }
 
   .main-navigation {
@@ -282,6 +323,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-link,
+  .theme-toggle,
   .account-toggle,
   .account-menu-item {
     transition: none;

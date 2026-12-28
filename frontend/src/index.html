@@ -5,6 +5,15 @@
     <title>HireTrack</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      try {
+        const savedTheme = window.localStorage.getItem('hiretrack.theme');
+        document.documentElement.dataset['theme'] = savedTheme === 'dark' ? 'dark' : 'light';
+      } catch (error) {
+        document.documentElement.dataset['theme'] = 'light';
+        console.error('Unable to restore the saved HireTrack theme.', error);
+      }
+    </script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>
   <body>

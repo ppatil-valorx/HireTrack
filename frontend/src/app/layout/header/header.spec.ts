@@ -17,6 +17,8 @@ describe('Header', () => {
   let logoutCalls: number;
 
   beforeEach(async () => {
+    localStorage.removeItem('hiretrack.theme');
+    document.documentElement.setAttribute('data-theme', 'light');
     currentUser = signal<AuthUser | null>({
       id: 1,
       name: 'Aarav Patel',
@@ -64,9 +66,30 @@ describe('Header', () => {
 
     expect(compiled.querySelector('.app-name')?.textContent).toContain('HireTrack');
     expect(compiled.querySelector('.main-navigation')?.textContent).toContain('Jobs');
+    expect(compiled.querySelector('.theme-toggle')?.textContent).toContain('Light Mode');
     expect(compiled.querySelector('.account-toggle')?.getAttribute('aria-label')).toBe(
       'Open user menu',
     );
+    fixture.destroy();
+  });
+
+  it('switches themes from the header for signed-in and guest users', () => {
+    const fixture = TestBed.createComponent(Header);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toggle = compiled.querySelector<HTMLButtonElement>('.theme-toggle');
+
+    expect(toggle?.getAttribute('aria-label')).toBe('Switch to Dark Mode');
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.textContent).toContain('Dark Mode');
+    expect(toggle?.getAttribute('aria-label')).toBe('Switch to Light Mode');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    currentUser.set(null);
+    isAuthenticated.set(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.theme-toggle')).not.toBeNull();
     fixture.destroy();
   });
 
@@ -231,6 +254,8 @@ describe('Header', () => {
     const fixture = TestBed.createComponent(Header);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLButtonElement>('.theme-toggle')?.click();
+    fixture.detectChanges();
 
     compiled.querySelector<HTMLButtonElement>('.account-toggle')?.click();
     fixture.detectChanges();
@@ -257,6 +282,7 @@ describe('Header', () => {
         .some((toast) => toast.message === 'You have been signed out.'),
     ).toBe(true);
     expect(compiled.querySelector('.account-toggle')).toBeNull();
+    expect(localStorage.getItem('hiretrack.theme')).toBe('dark');
     fixture.destroy();
   });
 

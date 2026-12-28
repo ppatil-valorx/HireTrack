@@ -9,7 +9,7 @@
 }
 
 .back-link {
-  color: #1d4ed8;
+  color: var(--link);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -26,7 +26,7 @@
 }
 
 .eyebrow {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -37,9 +37,9 @@
   display: grid;
   gap: 1.25rem;
   padding: 1.25rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .form-grid {
@@ -60,7 +60,7 @@
 .form-field label,
 .skill-input-label,
 .skills-section h2 {
-  color: #334155;
+  color: var(--text);
   font-weight: 700;
 }
 
@@ -71,9 +71,9 @@
   width: 100%;
   min-height: 2.65rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-2);
   border-radius: 0.45rem;
-  background: #ffffff;
+  background: var(--surface);
   font: inherit;
 }
 
@@ -83,7 +83,7 @@
 
 .field-error,
 .error-message {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .skills-section {
@@ -128,8 +128,8 @@
   gap: 0.35rem;
   padding: 0.35rem 0.45rem 0.35rem 0.65rem;
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1e40af;
+  background: var(--surface-blue);
+  color: var(--text-blue);
 }
 
 .skill-list button {
@@ -143,7 +143,7 @@
 }
 
 .skill-empty {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .form-actions {
@@ -167,15 +167,15 @@
 }
 
 .primary-button {
-  border: 1px solid #1d4ed8;
-  background: #1d4ed8;
-  color: #ffffff;
+  border: 1px solid var(--border-blue);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .secondary-button {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .primary-button:disabled {
@@ -185,14 +185,14 @@
 
 .state-message {
   padding: 2rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  background: #ffffff;
+  background: var(--surface);
   text-align: center;
 }
 
 .error-state {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 @media (max-width: 600px) {

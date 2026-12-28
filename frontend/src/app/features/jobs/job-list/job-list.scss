@@ -11,18 +11,18 @@
 
   h1 {
     margin-top: 0.25rem;
-    color: #0f172a;
+    color: var(--text);
     font-size: clamp(1.8rem, 4vw, 2.5rem);
   }
 
   > p:last-child {
     margin-top: 0.55rem;
-    color: #64748b;
+    color: var(--text-3);
   }
 }
 
 .eyebrow {
-  color: #1d4ed8;
+  color: var(--link);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -38,7 +38,7 @@
     min-width: 0;
     min-height: 48px;
     padding: 0.7rem 0.85rem;
-    border: 1px solid #0e6ae5;
+    border: 1px solid var(--border-blue);
     border-radius: 0.5rem;
     font: inherit;
   }
@@ -65,7 +65,7 @@
 
   > p {
     margin: 0;
-    color: #475569;
+    color: var(--text-2);
     font-weight: 600;
   }
 }
@@ -76,16 +76,16 @@
   gap: 0.5rem;
 
   label {
-    color: #475569;
+    color: var(--text-2);
     font-size: 0.9rem;
   }
 
   select {
     min-height: 40px;
     padding: 0.4rem 0.6rem;
-    border: 1px solid #0e6ae5;
+    border: 1px solid var(--border-blue);
     border-radius: 0.4rem;
-    background: #ffffff;
+    background: var(--surface);
     font: inherit;
   }
 }
@@ -101,10 +101,10 @@
   gap: 0.75rem;
   margin: 0;
   padding: 2rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: #ffffff;
-  color: #475569;
+  background: var(--surface);
+  color: var(--text-2);
   text-align: center;
 }
 
@@ -115,23 +115,23 @@
   }
 
   h2 {
-    color: #0f172a;
+    color: var(--text);
   }
 }
 
 .error-state {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--border-red);
+  background: var(--surface-red);
+  color: var(--text-red);
 }
 
 .notice-message {
   margin: 0;
   padding: 0.75rem 1rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--border-amber);
   border-radius: 0.5rem;
-  background: #fffbeb;
-  color: #854d0e;
+  background: var(--surface-amber);
+  color: var(--text-amber);
 }
 
 .pagination {
@@ -141,7 +141,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.5rem 0;
-  color: #475569;
+  color: var(--text-2);
   font-size: 0.9rem;
 }
 
@@ -152,9 +152,9 @@
 .pagination select {
   min-height: 38px;
   padding: 0.35rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-2);
   border-radius: 0.4rem;
-  background: #ffffff;
+  background: var(--surface);
   font: inherit;
 }
 
@@ -169,31 +169,21 @@
 }
 
 .primary-button {
-  border: 1px solid #1d4ed8;
-  background: #1d4ed8;
-  color: #ffffff;
+  border: 1px solid var(--border-blue);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .secondary-button {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .primary-button:disabled,
 .secondary-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
 }
 
 @media (max-width: 760px) {

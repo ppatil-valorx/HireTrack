@@ -4,8 +4,8 @@
   gap: 1rem;
   padding: clamp(2rem, 8vw, 5rem) 1.5rem;
   text-align: center;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
 
   h1,
@@ -14,17 +14,17 @@
   }
 
   h1 {
-    color: #1f2933;
+    color: var(--text);
     font-size: clamp(1.75rem, 5vw, 2.5rem);
   }
 
   > p:not(.status-code) {
-    color: #526170;
+    color: var(--text-2);
   }
 }
 
 .status-code {
-  color: #2563eb;
+  color: var(--text-blue);
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -37,14 +37,14 @@
   min-height: 2.75rem;
   margin-top: 0.5rem;
   padding: 0.65rem 1rem;
-  color: #ffffff;
+  color: var(--on-accent);
   font-weight: 700;
   text-decoration: none;
-  background: #2563eb;
+  background: var(--accent);
   border-radius: 0.5rem;
 
   &:focus-visible {
-    outline: 3px solid #93c5fd;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }

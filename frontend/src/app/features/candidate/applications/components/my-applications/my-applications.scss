@@ -3,7 +3,7 @@
   gap: 1.25rem;
   max-width: 1000px;
   margin: 0 auto;
-  color: #1f2937;
+  color: var(--text);
 }
 
 .page-heading,
@@ -28,7 +28,7 @@
 }
 
 .page-heading > div > p:last-child {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .page-controls {
@@ -43,7 +43,7 @@
 }
 
 .filter-control label {
-  color: #475569;
+  color: var(--text-2);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -52,22 +52,22 @@
   min-width: 10rem;
   min-height: 2.65rem;
   padding: 0.55rem 0.8rem;
-  color: #1e40af;
+  color: var(--text-blue);
   font: inherit;
   font-weight: 600;
-  background: #ffffff;
-  border: 1px solid #bfdbfe;
+  background: var(--surface);
+  border: 1px solid var(--border-blue);
   border-radius: 0.45rem;
   cursor: pointer;
 }
 
 .filter-control select:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .eyebrow {
-  color: #1d4ed8;
+  color: var(--link);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -84,8 +84,8 @@
   display: grid;
   gap: 1rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
 }
 
@@ -98,16 +98,16 @@
 }
 
 .application-card:hover {
-  border-color: #1d4ed8;
-  box-shadow: 0 6px 18px rgb(29 78 216 / 12%);
+  border-color: var(--border-blue);
+  box-shadow: var(--shadow-primary);
   transform: translateY(-2px);
 }
 
 .application-card:focus-visible {
-  border-color: #1d4ed8;
-  outline: 3px solid #93c5fd;
+  border-color: var(--border-blue);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
-  box-shadow: 0 6px 18px rgb(29 78 216 / 12%);
+  box-shadow: var(--shadow-primary);
   transform: translateY(-2px);
 }
 
@@ -119,7 +119,7 @@
 .application-card--withdrawal-open:hover,
 .application-card--withdrawal-open:focus-visible {
   cursor: default;
-  border-color: #e2e8f0;
+  border-color: var(--border);
   outline: none;
   box-shadow: none;
   transform: none;
@@ -131,39 +131,39 @@
 }
 
 .company {
-  color: #64748b;
+  color: var(--text-3);
   font-weight: 600;
 }
 
 .stage-badge {
   flex: 0 0 auto;
   padding: 0.35rem 0.7rem;
-  color: #1e40af;
-  background: #eff6ff;
+  color: var(--text-blue);
+  background: var(--surface-blue);
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 800;
 }
 
 .stage-badge--hired {
-  color: #166534;
-  background: #dcfce7;
+  color: var(--text-green);
+  background: var(--surface-green);
 }
 
 .stage-badge--rejected,
 .stage-badge--withdrawn {
-  color: #991b1b;
-  background: #fee2e2;
+  color: var(--text-red);
+  background: var(--surface-red);
 }
 
 .stage-badge--interview {
-  color: #7e22ce;
-  background: #f3e8ff;
+  color: var(--text-violet);
+  background: var(--surface-violet);
 }
 
 .stage-badge--offer {
-  color: #92400e;
-  background: #fef3c7;
+  color: var(--text-amber);
+  background: var(--surface-amber);
 }
 
 .application-meta {
@@ -179,7 +179,7 @@
 }
 
 .application-meta dt {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.82rem;
 }
 
@@ -190,14 +190,14 @@
 
 .cover-note {
   margin: 0;
-  color: #475569;
+  color: var(--text-2);
   white-space: pre-wrap;
 }
 
 .application-actions {
   justify-content: flex-start;
   padding-top: 0.8rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 }
 
 .primary-button,
@@ -216,14 +216,14 @@
 }
 
 .primary-button {
-  color: #ffffff;
-  background: #1d4ed8;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .secondary-button {
-  color: #1e40af;
-  background: #ffffff;
-  border-color: #bfdbfe;
+  color: var(--text-blue);
+  background: var(--surface);
+  border-color: var(--border-blue);
 }
 
 button:disabled {
@@ -242,13 +242,13 @@ button:disabled {
 }
 
 .error-state {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: var(--border-red);
+  background: var(--surface-red);
 }
 
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid #93c5fd;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

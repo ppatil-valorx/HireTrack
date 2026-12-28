@@ -11,7 +11,7 @@
 .back-link {
   display: inline-block;
   margin-bottom: 1rem;
-  color: #1d4ed8;
+  color: var(--link);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -23,9 +23,9 @@
 .details-card,
 .state-message {
   padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .details-card {
@@ -46,7 +46,7 @@
   }
 
   h1 {
-    color: #0f172a;
+    color: var(--text);
     font-size: clamp(1.6rem, 4vw, 2.25rem);
     overflow-wrap: anywhere;
   }
@@ -54,52 +54,52 @@
 
 .eyebrow {
   margin: 0 0 0.35rem;
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .headline {
   margin-top: 0.4rem !important;
-  color: #475569;
+  color: var(--text-2);
 }
 
 .stage-badge {
   padding: 0.4rem 0.7rem;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--surface-2);
+  color: var(--text);
   font-weight: 800;
 }
 
 .stage-badge[data-stage='applied'] {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--surface-blue-2);
+  color: var(--text-blue);
 }
 
 .stage-badge[data-stage='screening'] {
-  background: #ede9fe;
-  color: #5b21b6;
+  background: var(--surface-violet);
+  color: var(--text-violet);
 }
 
 .stage-badge[data-stage='interview'] {
-  background: #cffafe;
-  color: #155e75;
+  background: var(--surface-cyan);
+  color: var(--text-cyan);
 }
 
 .stage-badge[data-stage='offer'] {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--surface-amber);
+  color: var(--text-amber);
 }
 
 .stage-badge[data-stage='hired'] {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--surface-green);
+  color: var(--text-green);
 }
 
 .stage-badge[data-stage='rejected'] {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--surface-red);
+  color: var(--text-red);
 }
 
 .application-meta,
@@ -116,37 +116,37 @@
   align-content: start;
   gap: 0.25rem;
   padding: 0.8rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 dt {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.82rem;
   font-weight: 700;
 }
 
 dd {
   margin: 0;
-  color: #0f172a;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 
 .details-card section {
   min-width: 0;
   padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
 
   h2 {
     margin: 0 0 0.85rem;
-    color: #0f172a;
+    color: var(--text);
     font-size: 1.2rem;
   }
 
   h3 {
     margin: 1rem 0 0.5rem;
-    color: #334155;
+    color: var(--text);
     font-size: 1rem;
   }
 }
@@ -162,8 +162,8 @@ dd {
   li {
     padding: 0.3rem 0.6rem;
     border-radius: 999px;
-    background: #eff6ff;
-    color: #1e40af;
+    background: var(--surface-blue);
+    color: var(--text-blue);
     font-size: 0.85rem;
   }
 }
@@ -175,9 +175,9 @@ dd {
 
 .history-item {
   padding: 0.85rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.55rem;
-  background: #ffffff;
+  background: var(--surface);
 
   h3,
   p {
@@ -185,20 +185,20 @@ dd {
   }
 
   h3 {
-    color: #0f172a;
+    color: var(--text);
   }
 }
 
 .history-subtitle {
   margin-top: 0.25rem !important;
-  color: #334155;
+  color: var(--text);
   font-weight: 600;
 }
 
 .history-dates,
 .history-description {
   margin-top: 0.35rem !important;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .history-description,
@@ -220,12 +220,12 @@ dd {
     flex-wrap: wrap;
     gap: 0.6rem;
     padding: 0.75rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border);
     border-radius: 0.5rem;
   }
 
   span {
-    color: #64748b;
+    color: var(--text-3);
     font-size: 0.85rem;
   }
 }
@@ -233,7 +233,7 @@ dd {
 .resume-list a,
 .application-materials a,
 .profile-details a {
-  color: #1d4ed8;
+  color: var(--link);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -241,9 +241,9 @@ dd {
 .cover-note {
   margin: 0;
   padding: 0.85rem;
-  border-left: 3px solid #94a3b8;
-  background: #f8fafc;
-  color: #334155;
+  border-left: 3px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text);
   line-height: 1.6;
 }
 
@@ -260,19 +260,19 @@ dd {
   time {
     display: block;
     margin-top: 0.2rem;
-    color: #64748b;
+    color: var(--text-3);
     font-size: 0.85rem;
   }
 
   p {
     margin: 0.3rem 0 0;
-    color: #475569;
+    color: var(--text-2);
   }
 }
 
 .empty-message {
   margin: 0;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .interviews-heading,
@@ -296,17 +296,17 @@ dd {
 .interview-card {
   align-items: flex-start;
   padding: 0.85rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.55rem;
-  background: #f8fafc;
+  background: var(--surface-2);
 
   p {
     margin: 0.2rem 0;
-    color: #475569;
+    color: var(--text-2);
   }
 
   a {
-    color: #1d4ed8;
+    color: var(--link);
     font-weight: 700;
   }
 }
@@ -317,31 +317,31 @@ dd {
   width: fit-content;
   padding: 0.25rem 0.55rem;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--surface-3);
+  color: var(--text);
   font-size: 0.8rem;
   font-weight: 800;
   text-transform: capitalize;
 }
 
 .interview-status-badge[data-status='confirmed'] {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--surface-green);
+  color: var(--text-green);
 }
 
 .interview-status-badge.reschedule-requested {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--surface-amber);
+  color: var(--text-amber);
 }
 
 .candidate-reschedule-note {
   max-width: 100%;
   margin-top: 0.65rem;
   padding: 0.7rem 0.8rem;
-  border-left: 3px solid #d97706;
+  border-left: 3px solid var(--border-amber);
   border-radius: 0.25rem;
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--surface-amber);
+  color: var(--text-amber);
   overflow-wrap: anywhere;
 
   strong {
@@ -360,7 +360,7 @@ dd {
   display: grid;
   justify-items: center;
   gap: 0.75rem;
-  color: #475569;
+  color: var(--text-2);
   text-align: center;
 
   h1,
@@ -369,15 +369,15 @@ dd {
   }
 
   a {
-    color: #1d4ed8;
+    color: var(--link);
     font-weight: 700;
   }
 }
 
 .error-state {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--border-red);
+  background: var(--surface-red);
+  color: var(--text-red);
 }
 
 .primary-button {
@@ -386,10 +386,10 @@ dd {
   justify-content: center;
   min-height: 2.65rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid #1d4ed8;
+  border: 1px solid var(--border-blue);
   border-radius: 0.45rem;
-  background: #1d4ed8;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -401,10 +401,10 @@ dd {
   justify-content: center;
   min-height: 2.65rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-2);
   border-radius: 0.45rem;
-  background: #ffffff;
-  color: #334155;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -412,7 +412,7 @@ dd {
 
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

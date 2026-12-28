@@ -14,7 +14,7 @@
   place-items: center;
   padding: 1rem;
   overflow-y: auto;
-  background: rgb(15 23 42 / 55%);
+  background: var(--backdrop);
 }
 
 .scheduler-dialog {
@@ -22,10 +22,10 @@
   max-height: min(90vh, 55rem);
   overflow-y: auto;
   padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 0.8rem;
-  background: #ffffff;
-  box-shadow: 0 1.5rem 4rem rgb(15 23 42 / 25%);
+  background: var(--surface);
+  box-shadow: var(--shadow-profile);
 }
 
 .dialog-heading,
@@ -45,17 +45,17 @@
   }
 
   h2 {
-    color: #0f172a;
+    color: var(--text);
   }
 
   p:last-child {
     margin-top: 0.35rem;
-    color: #475569;
+    color: var(--text-2);
   }
 }
 
 .eyebrow {
-  color: #64748b;
+  color: var(--text-3);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -65,10 +65,10 @@
 .icon-button {
   width: 2.5rem;
   height: 2.5rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-2);
   border-radius: 0.45rem;
-  background: #ffffff;
-  color: #334155;
+  background: var(--surface);
+  color: var(--text);
   font-size: 1.5rem;
   cursor: pointer;
 }
@@ -81,7 +81,7 @@
 
   > label {
     padding-top: 0.65rem;
-    color: #334155;
+    color: var(--text);
     font-size: 0.9rem;
     font-weight: 700;
   }
@@ -94,16 +94,16 @@
     min-width: 0;
     min-height: 2.7rem;
     padding: 0.55rem 0.65rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--border-2);
     border-radius: 0.45rem;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--surface);
+    color: var(--text);
     font: inherit;
   }
 
   input:focus-visible,
   select:focus-visible {
-    outline: 3px solid #93c5fd;
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -116,12 +116,12 @@
 }
 
 .field-help {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .field-error,
 .form-error {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .conflict-list {
@@ -133,9 +133,9 @@
 
   li {
     padding: 0.7rem 0.8rem;
-    border-left: 3px solid #b91c1c;
-    background: #fef2f2;
-    color: #7f1d1d;
+    border-left: 3px solid var(--border-red);
+    background: var(--surface-red);
+    color: var(--text-red);
     line-height: 1.45;
   }
 }
@@ -157,15 +157,15 @@
 }
 
 .secondary-button {
-  border-color: #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  border-color: var(--border-2);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .primary-button {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
-  color: #ffffff;
+  border-color: var(--border-blue);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 button:disabled {

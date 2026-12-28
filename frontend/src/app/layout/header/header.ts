@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, inject, signal, viewChild } from '
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/notifications/toast.service';
+import { ThemeService } from '../../core/theme/theme.service';
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
@@ -18,6 +19,7 @@ export class Header {
   private readonly logoutConfirmation = viewChild<ElementRef<HTMLElement>>('logoutConfirmation');
 
   readonly authService = inject(AuthService);
+  readonly themeService = inject(ThemeService);
   readonly navigationActiveOptions = { exact: false } as const;
   readonly isUserMenuOpen = signal(false);
   readonly isLogoutConfirmationOpen = signal(false);

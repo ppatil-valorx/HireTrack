@@ -2,10 +2,10 @@
   max-width: 32rem;
   margin: 2rem auto;
   padding: 2rem;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
+  box-shadow: var(--shadow-card);
 
   h1 {
     margin: 0;
@@ -14,7 +14,7 @@
 
 .auth-introduction {
   margin: 0.5rem 0 1.5rem;
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .form-field {
@@ -31,13 +31,13 @@
     width: 100%;
     min-height: 44px;
     padding: 0.65rem 0.75rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--border-2);
     border-radius: 0.45rem;
     font: inherit;
   }
 
   input[aria-invalid='true'] {
-    border-color: #dc2626;
+    border-color: var(--border-red);
   }
 }
 
@@ -61,7 +61,7 @@
   border: 0;
   border-radius: 0.35rem;
   background: transparent;
-  color: #1d4ed8;
+  color: var(--link);
   transform: translateY(-50%);
   cursor: pointer;
 
@@ -71,7 +71,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #1d4ed8;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -81,7 +81,7 @@
   gap: 1.25rem;
   margin: 0 0 1rem;
   padding: 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border-2);
   border-radius: 0.45rem;
 
   legend {
@@ -98,14 +98,14 @@
 
 .field-error,
 .error-message {
-  color: #b91c1c;
+  color: var(--text-red);
 }
 
 .error-message {
   margin-bottom: 1rem;
   padding: 0.75rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--surface-red);
+  border: 1px solid var(--border-red);
   border-radius: 0.45rem;
 }
 
@@ -114,8 +114,8 @@
   min-height: 44px;
   border: 0;
   border-radius: 0.45rem;
-  background: #1d4ed8;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--on-accent);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -131,7 +131,7 @@
   text-align: center;
 
   a {
-    color: #1d4ed8;
+    color: var(--link);
     font-weight: 700;
   }
 }
