@@ -465,7 +465,7 @@
             (change)="onResumeFileSelected($event)"
           />
           @if (selectedResumeFile(); as selectedFile) {
-            <p>{{ selectedFile.name }} · {{ formatFileSize(selectedFile.size) }}</p>
+            <p>{{ selectedFile.name }}</p>
           }
           <button
             type="button"

@@ -3,7 +3,6 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../../candidate/applications/services/candidate-applications.service';
 import { JobSummary, JobType, ExperienceLevel } from '../../job.models';
-import { getJobDetailsUrl } from '../../job-navigation';
 
 const JOB_TYPE_LABELS: Record<JobType, string> = {
   'full-time': 'Full-time',
@@ -82,8 +81,8 @@ export class JobCard {
   }
 
   openJobDetails(): void {
-    void this.router.navigateByUrl(
-      getJobDetailsUrl(this.router, this.job().id, this.returnUrl()),
-    );
+    void this.router.navigate(['/jobs', this.job().id], {
+      queryParams: { returnUrl: this.returnUrl() },
+    });
   }
 }

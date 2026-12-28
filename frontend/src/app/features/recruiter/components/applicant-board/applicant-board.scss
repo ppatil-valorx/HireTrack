@@ -169,6 +169,18 @@
   scroll-snap-align: start;
 }
 
+.stage-column.is-drop-target-valid {
+  border-color: #15803d;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 3px rgb(21 128 61 / 18%);
+}
+
+.stage-column.is-drop-target-invalid {
+  border-color: #b91c1c;
+  background: #fef2f2;
+  box-shadow: 0 0 0 3px rgb(185 28 28 / 16%);
+}
+
 .stage-column[data-stage='applied'] {
   border-top-color: #2563eb;
 }
@@ -252,6 +264,16 @@
 
 .applicant-card.is-pending {
   opacity: 0.65;
+}
+
+.applicant-card.cdk-drag-dragging {
+  opacity: 0.35;
+}
+
+.applicant-card.cdk-drag-preview {
+  border-color: #2563eb;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 25%);
+  cursor: grabbing;
 }
 
 .applicant-card-heading {
@@ -407,6 +429,13 @@
   font-weight: 700;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .stage-empty {
   margin: 0;
   padding: 1rem 0.5rem;
@@ -557,11 +586,5 @@ textarea:focus-visible {
   .dialog-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage-column {
-    transition: none;
   }
 }

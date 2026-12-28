@@ -13,6 +13,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  CdkDrag,
+  CdkDragMove,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
+import {
   AbstractControl,
   FormControl,
   FormGroup,
@@ -46,7 +51,7 @@ import {
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ToastService } from '../../../../core/notifications/toast.service';
 import { BackButton } from '../../../../layout/navigation/back-button/back-button';
-import { InterviewScheduler } from '../interview-scheduler/interview-scheduler';
+import { InterviewScheduler } from './interview-scheduler/interview-scheduler';
 
 const PIPELINE_STAGES = ['applied', 'screening', 'interview', 'offer', 'hired'] as const;
 const MAX_OFFER_SALARY = 100_000_000;
@@ -129,7 +134,16 @@ function groupApplicants(
 
 @Component({
   selector: 'app-applicant-board',
-  imports: [BackButton, DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, InterviewScheduler],
+  imports: [
+    BackButton,
+    CdkDrag,
+    CdkDropList,
+    DatePipe,
+    DecimalPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    InterviewScheduler,
+  ],
   templateUrl: './applicant-board.html',
   styleUrl: './applicant-board.scss',
 })
@@ -145,9 +159,14 @@ export class ApplicantBoard implements OnInit {
     viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('transitionField');
 
   readonly stages = RECRUITER_APPLICANT_STAGES;
+  //This generates the IDs for all six columns.
+  readonly stageDropListIds = this.stages.map((stage) => `stage-drop-${stage.value}`);
   readonly jobId = signal<number | null>(null);
   readonly board = signal<RecruiterApplicantBoard | null>(null);
   readonly applicantsByStage = computed(() => groupApplicants(this.board()?.data ?? []));
+  readonly draggedApplicant = signal<RecruiterApplicantCard | null>(null);
+  readonly hoveredStage = signal<RecruiterApplicantStage | null>(null);
+  readonly dragAnnouncement = signal('');
   readonly isLoading = signal(false);
   readonly pageError = signal('');
   readonly filterError = signal('');
@@ -234,6 +253,74 @@ export class ApplicantBoard implements OnInit {
     return nextStage ? [nextStage, 'rejected'] : ['rejected'];
   }
 
+  isDropAllowed(
+    applicant: RecruiterApplicantCard,
+    targetStage: RecruiterApplicantStage,
+  ): boolean {
+    return (
+      !this.isLoading() &&
+      !this.pendingTransition() &&
+      !this.isTransitionPending(applicant.id) &&
+      this.getAllowedTransitions(applicant.stage).includes(targetStage)
+    );
+  }
+
+  readonly canDropApplicant = (
+    drag: CdkDrag<RecruiterApplicantCard>,
+    drop: CdkDropList<RecruiterApplicantStage>,
+  ): boolean => this.isDropAllowed(drag.data, drop.data);
+
+  onApplicantDragStarted(applicant: RecruiterApplicantCard): void {
+    this.draggedApplicant.set(applicant);
+    this.dragAnnouncement.set(
+      `${applicant.candidate?.name ?? 'Applicant'} picked up in ${this.getStageLabel(applicant.stage)}.`,
+    );
+  }
+
+  onApplicantDragMoved(event: CdkDragMove<RecruiterApplicantCard>): void {
+    if (typeof document.elementFromPoint !== 'function') {
+      return;
+    }
+    const element = document.elementFromPoint(
+      event.pointerPosition.x,
+      event.pointerPosition.y,
+    );
+    const stageElement = element?.closest<HTMLElement>('.stage-column');
+    const stage =
+      this.stages.find((option) => option.value === stageElement?.dataset['stage'])?.value ?? null;
+    if (stage === this.hoveredStage()) {
+      return;
+    }
+    this.hoveredStage.set(stage);
+
+    const applicant = this.draggedApplicant();
+    if (!stage || !applicant) {
+      return;
+    }
+    this.dragAnnouncement.set(
+      this.isDropAllowed(applicant, stage)
+        ? `Release to move ${applicant.candidate?.name ?? 'applicant'} to ${this.getStageLabel(stage)}.`
+        : `${this.getStageLabel(stage)} is not a permitted next stage for this applicant.`,
+    );
+  }
+
+  onApplicantDragEnded(): void {
+    this.draggedApplicant.set(null);
+    this.hoveredStage.set(null);
+  }
+
+  isHoveredStageAllowed(stage: RecruiterApplicantStage): boolean {
+    const applicant = this.draggedApplicant();
+    return this.hoveredStage() === stage && !!applicant && this.isDropAllowed(applicant, stage);
+  }
+
+  onApplicantDropped(
+    applicant: RecruiterApplicantCard,
+    targetStage: RecruiterApplicantStage,
+  ): void {
+    this.requestStageChange(applicant, targetStage);
+  }
+
   getStageLabel(stage: ApplicationStage): string {
     return this.stages.find((option) => option.value === stage)?.label ?? 'Withdrawn';
   }
@@ -245,6 +332,10 @@ export class ApplicantBoard implements OnInit {
   onStageSelection(event: Event, applicant: RecruiterApplicantCard): void {
     const selectedElement = event.target;
     if (!(selectedElement instanceof HTMLSelectElement)) {
+      return;
+    }
+    if (this.isLoading()) {
+      this.stageSelectionOverride.set(null);
       return;
     }
     const nextStage = this.stages.find((stage) => stage.value === selectedElement.value)?.value;
@@ -304,7 +395,9 @@ export class ApplicantBoard implements OnInit {
     targetStage: RecruiterApplicantStage,
   ): void {
     if (
+      this.isLoading() ||
       this.isTransitionPending(applicant.id) ||
+      this.pendingTransition() !== null ||
       !this.getAllowedTransitions(applicant.stage).includes(targetStage)
     ) {
       return;
@@ -380,6 +473,9 @@ export class ApplicantBoard implements OnInit {
       this.pendingTransition.set(null);
       this.transitionForm.reset({ reason: '', offerSalary: null });
       this.clearStageSelectionOverride(transition.applicantId);
+      this.dragAnnouncement.set(
+        `${transition.applicantName}'s application remains in ${this.getStageLabel(transition.fromStage)}.`,
+      );
     }
   }
 
@@ -458,6 +554,9 @@ export class ApplicantBoard implements OnInit {
             throw new Error('The server returned a different application stage.');
           }
           this.moveApplicant(applicant.id, updatedApplication.stage);
+          this.dragAnnouncement.set(
+            `${applicant.candidate?.name ?? 'Applicant'} moved to ${this.getStageLabel(updatedApplication.stage)}.`,
+          );
           this.toastService.success(
             `${applicant.candidate?.name ?? 'Applicant'} moved to ${this.getStageLabel(updatedApplication.stage)}.`,
           );
@@ -480,6 +579,9 @@ export class ApplicantBoard implements OnInit {
           );
         }),
         catchError((error: unknown) => {
+          this.dragAnnouncement.set(
+            `${applicant.candidate?.name ?? 'Applicant'} remains in ${this.getStageLabel(applicant.stage)}.`,
+          );
           this.toastService.error(
             getApiMessage(
               error,

@@ -1,13 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { defer, of, throwError } from 'rxjs';
-import { CandidateInterview } from '../../../candidate/applications/models/application.models';
-import { ToastService } from '../../../../core/notifications/toast.service';
+import { CandidateInterview } from '../../../../candidate/applications/models/application.models';
+import { ToastService } from '../../../../../core/notifications/toast.service';
 import {
   InterviewPage,
   InterviewSlotRequest,
-} from '../../../interviews/models/interview.models';
-import { InterviewsService } from '../../../interviews/services/interviews.service';
+} from '../../../../interviews/models/interview.models';
+import { InterviewsService } from '../../../../interviews/services/interviews.service';
 import { InterviewScheduler } from './interview-scheduler';
 
 function nextWeekday(offset = 1): Date {

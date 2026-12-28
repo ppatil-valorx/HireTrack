@@ -98,21 +98,8 @@ export class MyApplications implements OnInit {
     });
   }
 
-  onApplicationCardKeydown(application: CandidateApplication, event: KeyboardEvent): void {
-    if (
-      this.openWithdrawalApplicationId() !== null ||
-      event.target !== event.currentTarget ||
-      (event.key !== 'Enter' && event.key !== ' ')
-    ) {
-      return;
-    }
 
-    event.preventDefault();
-    void this.router.navigate(['/candidate/applications', application.id], {
-      queryParams: { returnUrl: '/candidate/applications' },
-    });
-  }
-
+  //This method is called when the withdrawal component opens or closes its dialog.
   onWithdrawalDialogOpenChange(applicationId: string, isOpen: boolean): void {
     this.openWithdrawalApplicationId.set(isOpen ? applicationId : null);
   }
@@ -128,6 +115,7 @@ export class MyApplications implements OnInit {
     return value === 'applied' || value === 'withdrawn';
   }
 
+  //This method prevents card navigation when the user clicks an interactive child element.
   private isInteractiveTarget(target: EventTarget | null): boolean {
     return (
       target instanceof Element &&

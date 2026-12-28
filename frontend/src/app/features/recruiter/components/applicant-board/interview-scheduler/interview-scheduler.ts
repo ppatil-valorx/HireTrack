@@ -23,15 +23,15 @@ import {
   Validators,
 } from '@angular/forms';
 import { EMPTY, catchError, finalize, of, switchMap, tap } from 'rxjs';
-import { CandidateInterview } from '../../../candidate/applications/models/application.models';
+import { CandidateInterview } from '../../../../candidate/applications/models/application.models';
 import {
   InterviewConflict,
   InterviewDuration,
   InterviewMode,
   InterviewSlotRequest,
-} from '../../../interviews/models/interview.models';
-import { InterviewsService } from '../../../interviews/services/interviews.service';
-import { ToastService } from '../../../../core/notifications/toast.service';
+} from '../../../../interviews/models/interview.models';
+import { InterviewsService } from '../../../../interviews/services/interviews.service';
+import { ToastService } from '../../../../../core/notifications/toast.service';
 
 const INTERVIEW_DURATIONS: readonly InterviewDuration[] = [30, 45, 60, 90, 120, 150, 180];
 
@@ -188,6 +188,7 @@ export class InterviewScheduler implements OnInit, AfterViewInit {
   readonly applicationId = input.required<string>();
   readonly applicantName = input.required<string>();
   readonly existingInterview = input<CandidateInterview | null>(null);
+  // This is the list of interviews that are already known to the board. It is used to detect conflicts before sending the request to the server.
   readonly existingInterviews = input<readonly CandidateInterview[]>([]);
   readonly closed = output<void>();
   readonly saved = output<CandidateInterview>();

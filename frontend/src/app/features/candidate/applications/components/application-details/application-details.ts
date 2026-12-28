@@ -120,6 +120,7 @@ export class ApplicationDetails {
       ),
       scan(
         (state, event): ApplicationDetailState => {
+          //API request succeeds
           if (event.type === 'loaded') {
             return {
               status: 'loaded',
@@ -127,15 +128,17 @@ export class ApplicationDetails {
               refreshError: null,
             };
           }
-
+//Refresh fails but data was previously loaded
           if (state.status === 'loaded') {
             return { ...state, refreshError: event.message };
           }
-
+//Initial API request fails
           return { status: 'error', message: event.message };
         },
+        //initial accumulator value
         { status: 'loading' } as ApplicationDetailState,
       ),
+      //This operator controls when the refresh stream should stop.
       takeWhile(
         (state) => state.status !== 'loaded' || !this.isFinalStage(state.application.stage),
         true,

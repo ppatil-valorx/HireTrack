@@ -45,11 +45,13 @@ export class Login {
         tap(() => {
           this.toastService.success('You are signed in.');
           const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-          const isSafeInternalReturnUrl =
+          const isInternalReturnUrl =
             returnUrl?.startsWith('/') === true &&
             !returnUrl.startsWith('//') &&
             !returnUrl.includes('\\');
-          void this.router.navigateByUrl(isSafeInternalReturnUrl ? returnUrl : '/jobs', {replaceUrl: true});
+          void this.router.navigateByUrl(isInternalReturnUrl ? returnUrl : '/jobs', {
+            replaceUrl: true,
+          });
         }),
         catchError((error: unknown) => {
           const apiError = this.authService.getStoredApiError(error);

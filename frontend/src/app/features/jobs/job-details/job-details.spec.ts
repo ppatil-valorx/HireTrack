@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { BehaviorSubject, of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthUser } from '../../../core/auth/models/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CandidateApplicationsService } from '../../candidate/applications/services/candidate-applications.service';
@@ -47,19 +48,28 @@ const JOB: JobDetail = {
 describe('JobDetails', () => {
   let fixture: ComponentFixture<JobDetails>;
   let routeParameters: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let routeQueryParameters: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let currentUser: ReturnType<typeof signal<AuthUser | null>>;
-  let jobService: jasmine.SpyObj<JobService>;
-  let toastService: jasmine.SpyObj<ToastService>;
+  let jobService: Pick<
+    JobService,
+    'getJobById' | 'closeRecruiterJob' | 'reopenRecruiterJob' | 'deleteRecruiterJob'
+  >;
+  let toastService: Pick<ToastService, 'success' | 'error'>;
 
   beforeEach(async () => {
     routeParameters = new BehaviorSubject(convertToParamMap({ id: String(JOB.id) }));
+    routeQueryParameters = new BehaviorSubject(convertToParamMap({ returnUrl: '/recruiter' }));
     currentUser = signal<AuthUser | null>(RECRUITER_USER);
-    jobService = jasmine.createSpyObj<JobService>('JobService', ['getJobById', 'closeRecruiterJob', 'reopenRecruiterJob', 'deleteRecruiterJob']);
-    jobService.getJobById.and.returnValue(of(JOB));
-    jobService.closeRecruiterJob.and.returnValue(of({ ...JOB, status: 'closed' }));
-    jobService.reopenRecruiterJob.and.returnValue(of(JOB));
-    jobService.deleteRecruiterJob.and.returnValue(of(undefined));
-    toastService = jasmine.createSpyObj<ToastService>('ToastService', ['success', 'error']);
+    jobService = {
+      getJobById: vi.fn().mockReturnValue(of(JOB)),
+      closeRecruiterJob: vi.fn().mockReturnValue(of({ ...JOB, status: 'closed' })),
+      reopenRecruiterJob: vi.fn().mockReturnValue(of(JOB)),
+      deleteRecruiterJob: vi.fn().mockReturnValue(of(undefined)),
+    };
+    toastService = {
+      success: vi.fn(),
+      error: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [JobDetails],
@@ -72,7 +82,7 @@ describe('JobDetails', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: routeParameters.asObservable(),
-            queryParamMap: of(convertToParamMap({ returnUrl: '/recruiter' })),
+            queryParamMap: routeQueryParameters.asObservable(),
             snapshot: {
               queryParamMap: convertToParamMap({ returnUrl: '/recruiter' }),
             },
@@ -124,7 +134,7 @@ describe('JobDetails', () => {
   });
 
   it('shows Reopen for a closed job and updates the visible status after success', () => {
-    jobService.getJobById.and.returnValue(of({ ...JOB, status: 'closed' }));
+    vi.mocked(jobService.getJobById).mockReturnValue(of({ ...JOB, status: 'closed' }));
     fixture = TestBed.createComponent(JobDetails);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
@@ -132,14 +142,17 @@ describe('JobDetails', () => {
     expect(root.querySelector('.warning-button')).toBeNull();
     root.querySelector<HTMLButtonElement>('.reopen-button')?.click();
     fixture.detectChanges();
-    expect(jobService.reopenRecruiterJob).toHaveBeenCalledOnceWith(JOB.id);
+    expect(jobService.reopenRecruiterJob).toHaveBeenCalledWith(JOB.id);
+    expect(jobService.reopenRecruiterJob).toHaveBeenCalledTimes(1);
     expect(root.querySelector('.warning-button')?.textContent?.trim()).toBe('Close');
     expect(toastService.success).toHaveBeenCalled();
   });
 
   it('shows an error when reopening fails and prevents duplicate requests while busy', () => {
-    jobService.getJobById.and.returnValue(of({ ...JOB, status: 'closed' }));
-    jobService.reopenRecruiterJob.and.returnValue(throwError(() => new Error('failed')));
+    vi.mocked(jobService.getJobById).mockReturnValue(of({ ...JOB, status: 'closed' }));
+    vi.mocked(jobService.reopenRecruiterJob).mockReturnValue(
+      throwError(() => new Error('failed')),
+    );
     fixture = TestBed.createComponent(JobDetails);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.reopen-button');
@@ -171,5 +184,49 @@ describe('JobDetails', () => {
 
     const router = TestBed.inject(Router);
     expect(router.url).toBe('/login?returnUrl=%2Fjobs%2F46%3FreturnUrl%3D%252Frecruiter');
+  });
+
+  it('preserves any safe internal return URL when a guest applies', async () => {
+    routeQueryParameters.next(
+      convertToParamMap({ returnUrl: '/candidate/profile?section=experience' }),
+    );
+    currentUser.set(null);
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('#apply-now')
+      ?.click();
+    await fixture.whenStable();
+
+    const router = TestBed.inject(Router);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(
+      '/jobs/46?returnUrl=%2Fcandidate%2Fprofile%3Fsection%3Dexperience',
+    );
+  });
+
+  it('uses a safe internal return URL as the back-button fallback', () => {
+    const returnUrl = '/candidate/profile?section=experience';
+    routeQueryParameters.next(convertToParamMap({ returnUrl }));
+    fixture.detectChanges();
+
+    const router = TestBed.inject(Router);
+    expect(router.serializeUrl(fixture.componentInstance.backFallbackUrl())).toBe(returnUrl);
+  });
+
+  it('uses the role default for protocol-relative return URLs', async () => {
+    routeQueryParameters.next(convertToParamMap({ returnUrl: '//example.com' }));
+    currentUser.set(null);
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('#apply-now')
+      ?.click();
+    await fixture.whenStable();
+
+    const router = TestBed.inject(Router);
+    expect(router.url.startsWith('/login?')).toBe(true);
+    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe(
+      '/jobs/46?returnUrl=%2Frecruiter',
+    );
   });
 });

@@ -13,7 +13,7 @@ import {
   RecruiterApplicationDetails,
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
-import { InterviewScheduler } from '../interview-scheduler/interview-scheduler';
+import { InterviewScheduler } from '../applicant-board/interview-scheduler/interview-scheduler';
 
 type ApplicantDetailsState =
   | { status: 'loading' }

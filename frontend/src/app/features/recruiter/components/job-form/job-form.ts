@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, finalize, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
 import { ToastService } from '../../../../core/notifications/toast.service';
 import { BackButton } from '../../../../layout/navigation/back-button/back-button';
@@ -131,6 +131,7 @@ export class JobForm implements OnInit {
 
   private readonly jobId = Number(this.route.snapshot.paramMap.get('jobId'));
   private pendingNavigationDecision: ((shouldLeave: boolean) => void) | null = null;
+  //baselineRequest stores a snapshot of the original job details.
   private baselineRequest: RecruiterJobRequest | null = null;
 
   ngOnInit(): void {
@@ -193,6 +194,7 @@ export class JobForm implements OnInit {
     this.hasUnsavedChanges.set(true);
   }
 
+  //This method handles both job creation and job updating.
   saveJob(): void {
     if (this.isSubmitting()) {
       return;
@@ -259,23 +261,17 @@ export class JobForm implements OnInit {
       .subscribe();
   }
 
-  canDeactivate(): boolean | Promise<boolean> {
+  canDeactivate(): boolean | Observable<boolean> {
     if (!this.hasUnsavedChanges() && !this.jobForm.dirty) {
       return true;
     }
-    if (this.pendingNavigationDecision) {
-      return new Promise<boolean>((resolve) => {
-        const previousDecision = this.pendingNavigationDecision;
-        this.pendingNavigationDecision = (shouldLeave) => {
-          previousDecision?.(shouldLeave);
-          resolve(shouldLeave);
-        };
-      });
-    }
     this.showUnsavedDialog.set(true);
-    return new Promise<boolean>((resolve) => {
-      this.pendingNavigationDecision = resolve;
-    });
+     return new Observable<boolean>((subscriber) => {
+    this.pendingNavigationDecision = (shouldLeave) => {
+      subscriber.next(shouldLeave);
+      subscriber.complete();
+    };
+  });
   }
 
   resolveUnsavedNavigation(shouldLeave: boolean): void {
@@ -323,6 +319,7 @@ export class JobForm implements OnInit {
     };
   }
 
+  //To avoid unnecessary update API calls when the recruiter hasn't changed anything.
   private isUnchanged(request: RecruiterJobRequest): boolean {
     if (!this.baselineRequest) {
       return false;

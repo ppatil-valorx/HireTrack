@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { ApplicationStage } from '../../../candidate/applications/models/application.models';
 import {
   RecruiterApplicantBoard,
@@ -140,8 +140,174 @@ describe('ApplicantBoard', () => {
     expect(boardRequests[0].jobId).toBe(46);
     expect(fixture.componentInstance.stages).toHaveLength(6);
     expect(rootElement.querySelectorAll('.stage-column')).toHaveLength(6);
+    expect(rootElement.querySelectorAll('.cdk-drop-list')).toHaveLength(6);
+    expect(
+      Array.from(rootElement.querySelectorAll<HTMLElement>('.cdk-drop-list')).map(
+        (dropList) => dropList.id,
+      ),
+    ).toEqual(fixture.componentInstance.stageDropListIds);
+    expect(rootElement.querySelector('.applicant-card.cdk-drag')).not.toBeNull();
     expect(rootElement.textContent).toContain('Aarav Sharma');
     expect(rootElement.textContent).toContain('3 years of experience');
+  });
+
+  it('accepts each permitted drop and sends it through the existing transition flow', () => {
+    const component = fixture.componentInstance;
+    const permittedDrops = [
+      ['applied', 'screening'],
+      ['applied', 'rejected'],
+      ['screening', 'interview'],
+      ['screening', 'rejected'],
+      ['interview', 'offer'],
+      ['interview', 'rejected'],
+      ['offer', 'hired'],
+      ['offer', 'rejected'],
+    ] as const;
+
+    for (const [fromStage, targetStage] of permittedDrops) {
+      const applicant = createApplicant(fromStage);
+      component.board.set(createBoard(applicant));
+      component.onApplicantDropped(applicant, targetStage);
+
+      if (targetStage === 'offer') {
+        component.transitionForm.controls.offerSalary.setValue(850000);
+        component.confirmStageChange();
+      } else if (targetStage === 'rejected') {
+        component.transitionForm.controls.reason.setValue('Role requirements changed');
+        component.confirmStageChange();
+      }
+
+      expect(stageRequests.at(-1)?.request.stage).toBe(targetStage);
+      expect(component.board()?.data[0].stage).toBe(targetStage);
+      expect(component.board()?.counts[fromStage]).toBe(0);
+      expect(component.board()?.counts[targetStage]).toBe(1);
+      expect(component.board()?.counts.total).toBe(1);
+    }
+  });
+
+  it('rejects invalid drop destinations without changing the applicant or counts', () => {
+    const component = fixture.componentInstance;
+    const applicant = createApplicant('applied');
+
+    expect(component.isDropAllowed(applicant, 'screening')).toBe(true);
+    expect(component.isDropAllowed(applicant, 'rejected')).toBe(true);
+    expect(component.isDropAllowed(applicant, 'interview')).toBe(false);
+    expect(component.isDropAllowed(createApplicant('hired'), 'rejected')).toBe(false);
+    expect(component.isDropAllowed(createApplicant('rejected'), 'applied')).toBe(false);
+    expect(component.isDropAllowed(createApplicant('withdrawn'), 'applied')).toBe(false);
+
+    component.onApplicantDropped(applicant, 'interview');
+
+    expect(stageRequests).toHaveLength(0);
+    expect(component.board()?.data[0].stage).toBe('applied');
+    expect(component.board()?.counts.applied).toBe(1);
+    expect(component.board()?.counts.total).toBe(1);
+  });
+
+  it('highlights valid and invalid destination columns during a drag', () => {
+    const component = fixture.componentInstance;
+    const applicant = createApplicant();
+    component.onApplicantDragStarted(applicant);
+    component.hoveredStage.set('screening');
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-stage="screening"]')?.classList.contains(
+        'is-drop-target-valid',
+      ),
+    ).toBe(true);
+
+    component.hoveredStage.set('interview');
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-stage="interview"]')?.classList.contains(
+        'is-drop-target-invalid',
+      ),
+    ).toBe(true);
+    expect(component.dragAnnouncement()).toContain('picked up');
+  });
+
+  it('leaves Offer and Rejected drops in their original stage when their dialogs are cancelled', () => {
+    const component = fixture.componentInstance;
+
+    for (const [fromStage, targetStage] of [
+      ['interview', 'offer'],
+      ['applied', 'rejected'],
+    ] as const) {
+      const applicant = createApplicant(fromStage);
+      component.board.set(createBoard(applicant));
+      component.onApplicantDropped(applicant, targetStage);
+
+      expect(component.pendingTransition()?.toStage).toBe(targetStage);
+      component.cancelStageChange();
+
+      expect(component.pendingTransition()).toBeNull();
+      expect(component.board()?.data[0].stage).toBe(fromStage);
+      expect(component.board()?.counts[fromStage]).toBe(1);
+      expect(component.board()?.counts.total).toBe(1);
+    }
+    expect(stageRequests).toHaveLength(0);
+  });
+
+  it('prevents another drop while a transition is in progress', () => {
+    const pendingResponse = new Subject<RecruiterApplicationDetails>();
+    service.updateApplicationStage = (applicationId, request) => {
+      stageRequests.push({ applicationId, request });
+      return pendingResponse;
+    };
+    const component = fixture.componentInstance;
+    const applicant = createApplicant();
+
+    component.onApplicantDropped(applicant, 'screening');
+    expect(component.isTransitionPending(applicant.id)).toBe(true);
+    expect(component.isDropAllowed(createApplicant('screening'), 'interview')).toBe(false);
+
+    component.onApplicantDropped(createApplicant('screening'), 'interview');
+    expect(stageRequests).toHaveLength(1);
+
+    pendingResponse.next(createApplicationDetails('screening'));
+    pendingResponse.complete();
+    expect(component.isTransitionPending(applicant.id)).toBe(false);
+  });
+
+  it('prevents drops while the filtered board is loading', () => {
+    const component = fixture.componentInstance;
+    const applicant = createApplicant();
+    component.isLoading.set(true);
+
+    expect(component.isDropAllowed(applicant, 'screening')).toBe(false);
+    component.onApplicantDropped(applicant, 'screening');
+
+    expect(stageRequests).toHaveLength(0);
+    expect(component.board()?.data[0].stage).toBe('applied');
+  });
+
+  it('moves a filtered applicant while preserving the server-provided total count', () => {
+    const component = fixture.componentInstance;
+    const visibleApplicant = createApplicant();
+    component.filterForm.controls.query.setValue('Aarav');
+    component.board.set({
+      ...createBoard(visibleApplicant),
+      counts: {
+        applied: 2,
+        screening: 0,
+        interview: 0,
+        offer: 0,
+        hired: 0,
+        rejected: 0,
+        withdrawn: 0,
+        total: 2,
+      },
+    });
+
+    component.onApplicantDropped(visibleApplicant, 'screening');
+
+    expect(component.board()?.data).toEqual([
+      expect.objectContaining({ id: visibleApplicant.id, stage: 'screening' }),
+    ]);
+    expect(component.board()?.counts.applied).toBe(1);
+    expect(component.board()?.counts.screening).toBe(1);
+    expect(component.board()?.counts.total).toBe(2);
   });
 
   it('opens the matching applicant details from card click, Enter, and Space', async () => {
@@ -394,10 +560,10 @@ describe('ApplicantBoard', () => {
     ]);
   });
 
-  it('rolls back the stage and counters when the backend rejects a transition', () => {
+  it('rolls back a dropped transition and counters when the backend rejects it', () => {
     const component = fixture.componentInstance;
     updateFailure = new Error('Rejected by server');
-    component.requestStageChange(createApplicant(), 'screening');
+    component.onApplicantDropped(createApplicant(), 'screening');
 
     expect(stageRequests).toHaveLength(1);
     expect(component.board()?.data[0].stage).toBe('applied');

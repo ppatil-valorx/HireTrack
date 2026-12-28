@@ -12,7 +12,6 @@ import { JobDetail } from '../../../../jobs/job.models';
 import { JobService } from '../../../../jobs/job.service';
 import { CandidateProfileService } from '../../../profile/services/candidate-profile.service';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
-import { getJobApplyUrl, getSafeReturnUrl } from '../../../../jobs/job-navigation';
 
 interface ApiFailure {
   code: string;
@@ -61,10 +60,10 @@ export class ApplyToJob implements OnInit {
 
   readonly returnUrl = toSignal(
     this.route.queryParamMap.pipe(
-      map((params) => getSafeReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),
+      map((params) => this.getReturnUrl(params.get('returnUrl') ?? params.get('listingUrl'))),
     ),
     {
-      initialValue: getSafeReturnUrl(
+      initialValue: this.getReturnUrl(
         this.route.snapshot.queryParamMap.get('returnUrl') ??
           this.route.snapshot.queryParamMap.get('listingUrl'),
       ),
@@ -87,7 +86,11 @@ export class ApplyToJob implements OnInit {
   private readonly jobId = Number(this.route.snapshot.paramMap.get('jobId'));
 
   getApplyReturnUrl(jobId: number): string {
-    return getJobApplyUrl(this.router, jobId, this.returnUrl());
+    return this.router.serializeUrl(
+      this.router.createUrlTree(['/candidate/apply', jobId], {
+        queryParams: { returnUrl: this.returnUrl() },
+      }),
+    );
   }
 
   ngOnInit(): void {
@@ -230,5 +233,13 @@ export class ApplyToJob implements OnInit {
     }
 
     this.submissionError.set(failure?.message ?? 'Your application could not be submitted.');
+  }
+
+  private getReturnUrl(returnUrl: string | null): string {
+    return returnUrl?.startsWith('/') &&
+      !returnUrl.startsWith('//') &&
+      !returnUrl.includes('\\')
+      ? returnUrl
+      : '/jobs';
   }
 }

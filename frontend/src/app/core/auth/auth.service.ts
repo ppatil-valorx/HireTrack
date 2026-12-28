@@ -59,13 +59,15 @@ export class AuthService {
     }));
   }
 
-  async getAccessToken(): Promise<string | null> {
-    if (this.loggingOut || this.authenticationPending) return null;
-    const operationId = this.operationId;
-    const currentSession = this.session() ?? await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY);
-    if (this.loggingOut || this.authenticationPending || operationId !== this.operationId || !currentSession || !this.isValidStoredSession(currentSession)) return null;
-    if (!this.hasNotExpired(currentSession)) { await this.logout(); return null; }
-    return currentSession.accessToken;
+  getAccessToken(): Observable<string | null> {
+    return from((async () => {
+      if (this.loggingOut || this.authenticationPending) return null;
+      const operationId = this.operationId;
+      const currentSession = this.session() ?? await this.storage.getItem<AuthSession>(AUTH_STORAGE_KEY);
+      if (this.loggingOut || this.authenticationPending || operationId !== this.operationId || !currentSession || !this.isValidStoredSession(currentSession)) return null;
+      if (!this.hasNotExpired(currentSession)) { await this.logout(); return null; }
+      return currentSession.accessToken;
+    })());
   }
 
   getStoredApiError(error: unknown): ApiErrorResponse | null {

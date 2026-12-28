@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { ToastService } from '../../../../../core/notifications/toast.service';
@@ -59,7 +59,10 @@ function createProfile(): CandidateProfileData {
 }
 
 describe('CandidateProfile', () => {
-  async function configureCandidateProfile(authenticated = true): Promise<{
+  async function configureCandidateProfile(
+    authenticated = true,
+    returnUrl: string | null = null,
+  ): Promise<{
     fixture: ComponentFixture<CandidateProfile>;
     profileState: ReturnType<typeof signal<CandidateProfileData | null>>;
     failSave: (shouldFail: boolean) => void;
@@ -80,6 +83,14 @@ describe('CandidateProfile', () => {
       imports: [CandidateProfile],
       providers: [
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap(returnUrl ? { returnUrl } : {}),
+            },
+          },
+        },
         { provide: AuthService, useValue: { isAuthenticated: () => authenticated } },
         {
           provide: CandidateProfileService,
@@ -286,6 +297,29 @@ describe('CandidateProfile', () => {
 
     expect(fixture.componentInstance.canDeactivate()).toBe(true);
     expect(fixture.componentInstance.showUnsavedChangesDialog()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('keeps a safe internal application return link on the profile', async () => {
+    const { fixture } = await configureCandidateProfile(
+      true,
+      '/candidate/apply/7?returnUrl=%2Fjobs',
+    );
+
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLAnchorElement>('.secondary-button')
+        ?.getAttribute('href'),
+    ).toBe('/candidate/apply/7?returnUrl=%2Fjobs');
+    fixture.destroy();
+  });
+
+  it('does not render a continuation link for an external return URL', async () => {
+    const { fixture } = await configureCandidateProfile(true, '//example.com');
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('a.secondary-button'),
+    ).toBeNull();
     fixture.destroy();
   });
 });

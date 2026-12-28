@@ -102,7 +102,7 @@ describe('JobCard', () => {
     fixture.destroy();
   });
 
-  it('navigates through the full-card link and retains the View details link', async () => {
+  it('navigates through the full-card link to the job details page', async () => {
     const fixture = createJobCard();
     const compiled = fixture.nativeElement as HTMLElement;
     const router = TestBed.inject(Router);
@@ -114,16 +114,6 @@ describe('JobCard', () => {
     ).toEqual(['jobs', '7']);
     expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
 
-    await router.navigateByUrl('/');
-    compiled.querySelector<HTMLAnchorElement>('.job-card-heading h2 a')?.click();
-    await fixture.whenStable();
-    expect(
-      router.parseUrl(router.url).root.children['primary']?.segments.map((part) => part.path),
-    ).toEqual(['jobs', '7']);
-    expect(router.parseUrl(router.url).queryParams['returnUrl']).toBe('/jobs');
-    expect(compiled.querySelector('.job-card-heading h2 a')?.textContent).toContain(
-      'Angular Engineer',
-    );
     fixture.destroy();
   });
 

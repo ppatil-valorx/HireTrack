@@ -42,6 +42,7 @@ export class RecruiterDashboard implements OnInit {
   readonly pageState = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly pageError = signal('');
   readonly action = signal<DashboardAction>(null);
+  // /error while deleting a job.
   readonly actionError = signal('');
   readonly isActing = signal(false);
 
@@ -55,6 +56,7 @@ export class RecruiterDashboard implements OnInit {
     this.loadJobs();
   }
 
+  // Fetches all jobs posted by the recruiter and updates the dashboard with the results or an error.
   loadJobs(): void {
     this.pageState.set('loading');
     this.pageError.set('');
@@ -75,6 +77,7 @@ export class RecruiterDashboard implements OnInit {
       .subscribe();
   }
 
+  // Closes an active job posting through the API and updates its status in the dashboard.
   requestClose(job: RecruiterJob): void {
     if (this.isActing()) return;
     this.isActing.set(true);
@@ -92,6 +95,7 @@ export class RecruiterDashboard implements OnInit {
     ).subscribe();
   }
 
+  // Opens the selected job's details page when the user clicks a non-interactive area of the job card.
   openJobDetails(job: RecruiterJob, event: MouseEvent): void {
     if (this.isInteractiveTarget(event.target)) {
       return;
@@ -102,17 +106,7 @@ export class RecruiterDashboard implements OnInit {
     });
   }
 
-  onJobCardKeydown(job: RecruiterJob, event: KeyboardEvent): void {
-    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
-      return;
-    }
-
-    event.preventDefault();
-    void this.router.navigate(['/recruiter/jobs', job.id, 'details'], {
-      queryParams: { returnUrl: '/recruiter' },
-    });
-  }
-
+  // Opens the confirmation dialog before permanently deleting the selected job.
   requestDelete(job: RecruiterJob): void {
     if (this.isActing()) {
       return;
@@ -121,6 +115,7 @@ export class RecruiterDashboard implements OnInit {
     this.action.set({ type: 'delete', job });
   }
 
+  // Closes the deletion confirmation dialog and clears its error message when deletion is not in progress.
   cancelAction(): void {
     if (!this.isActing()) {
       this.action.set(null);
@@ -128,6 +123,7 @@ export class RecruiterDashboard implements OnInit {
     }
   }
 
+  // Deletes the selected job after confirmation and removes it from the dashboard when successful.
   confirmAction(): void {
     const currentAction = this.action();
     if (!currentAction || this.isActing()) {
@@ -156,6 +152,7 @@ export class RecruiterDashboard implements OnInit {
       .subscribe();
   }
 
+  // Reopens a previously closed job posting through the API and updates its status in the dashboard.
   reopenJob(job: RecruiterJob): void {
     if (this.isActing()) {
       return;
@@ -179,10 +176,12 @@ export class RecruiterDashboard implements OnInit {
       .subscribe();
   }
 
+  // Returns the title displayed in the job deletion confirmation dialog.
   actionTitle(): string {
     return 'Delete job permanently?';
   }
 
+  // Returns the confirmation message explaining the consequences of permanently deleting a job.
   actionMessage(): string {
     const currentAction = this.action();
     if (!currentAction) {
@@ -191,14 +190,17 @@ export class RecruiterDashboard implements OnInit {
     return 'Are you sure you want to permanently delete this job? This action cannot be undone.';
   }
 
+// Returns the label displayed on the confirmation dialog's delete button.
   actionConfirmLabel(): string {
     return 'Delete job';
   }
 
+  // Replaces the old job data with the updated job returned by the API.
   private updateJob(updatedJob: RecruiterJob): void {
     this.jobs.update((jobs) => jobs.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
   }
 
+  // Checks whether a click originated from a button, link, or other interactive element inside the job card.
   private isInteractiveTarget(target: EventTarget | null): boolean {
     return (
       target instanceof Element &&

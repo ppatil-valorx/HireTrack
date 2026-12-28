@@ -105,6 +105,7 @@ export class UpcomingInterviews implements OnInit {
       .subscribe();
   }
 
+  // /Checks whether a particular interview is currently processing.
   isBusy(interview: CandidateInterview): boolean {
     return this.busyInterviewIds().has(interview.id);
   }
@@ -167,7 +168,9 @@ export class UpcomingInterviews implements OnInit {
           this.toastService.error(getErrorMessage(error, 'Your interview response could not be sent. Please try again.'));
           return EMPTY;
         }),
-        finalize(() => this.setBusy(interview.id, false)),
+        // finalize(
+        //   () => this.setBusy(interview.id, false)
+        // ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();

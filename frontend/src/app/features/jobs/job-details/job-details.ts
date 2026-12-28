@@ -16,7 +16,6 @@ import {
 } from 'rxjs';
 import { JobService } from '../job.service';
 import { JobDetail } from '../job.models';
-import { getJobApplyUrl, getJobDetailsUrl, getSafeReturnUrl } from '../job-navigation';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BackButton } from '../../../layout/navigation/back-button/back-button';
 import { ConfirmationDialog } from '../../../core/confirmation/confirmation-dialog';
@@ -83,26 +82,17 @@ export class JobDetails {
   readonly returnUrl = toSignal(
     this.route.queryParamMap.pipe(
       map((params) =>
-        getSafeReturnUrl(
-          params.get('returnUrl') ?? params.get('listingUrl') ?? this.defaultReturnUrl(),
-        ),
+        this.getReturnUrl(params.get('returnUrl') ?? params.get('listingUrl')),
       ),
     ),
     {
-      initialValue: getSafeReturnUrl(
+      initialValue: this.getReturnUrl(
         this.route.snapshot.queryParamMap.get('returnUrl') ??
-          this.route.snapshot.queryParamMap.get('listingUrl') ??
-          this.defaultReturnUrl(),
+          this.route.snapshot.queryParamMap.get('listingUrl'),
       ),
     },
   );
-  readonly returnUrlTree = computed(() => this.router.parseUrl(this.returnUrl()));
-  readonly backFallbackUrl = computed(() => this.defaultReturnUrl());
-  readonly returnLinkLabel = computed(() =>
-    this.returnUrl().split(/[?#]/, 1)[0] === '/recruiter'
-      ? 'Back to recruiter dashboard'
-      : 'Back to job listings',
-  );
+  readonly backFallbackUrl = computed(() => this.router.parseUrl(this.returnUrl()));
 
   readonly detailState = toSignal(
     combineLatest([
@@ -140,16 +130,21 @@ export class JobDetails {
   applyForJob(jobId: number): void {
     const currentUser = this.authService.currentUser();
     if (!currentUser) {
+      const jobDetailsUrl = this.router.serializeUrl(
+        this.router.createUrlTree(['/jobs', jobId], {
+          queryParams: { returnUrl: this.returnUrl() },
+        }),
+      );
       void this.router.navigate(['/login'], {
-        queryParams: {
-          returnUrl: getJobDetailsUrl(this.router, jobId, this.returnUrl()),
-        },
+        queryParams: { returnUrl: jobDetailsUrl },
       });
       return;
     }
 
     if (currentUser.role === 'candidate') {
-      void this.router.navigateByUrl(getJobApplyUrl(this.router, jobId, this.returnUrl()));
+      void this.router.navigate(['/candidate/apply', jobId], {
+        queryParams: { returnUrl: this.returnUrl() },
+      });
     }
   }
 
@@ -242,5 +237,13 @@ export class JobDetails {
 
   private defaultReturnUrl(): string {
     return this.authService.currentUser()?.role === 'recruiter' ? '/recruiter' : '/jobs';
+  }
+
+  private getReturnUrl(returnUrl: string | null): string {
+    return returnUrl?.startsWith('/') &&
+      !returnUrl.startsWith('//') &&
+      !returnUrl.includes('\\')
+      ? returnUrl
+      : this.defaultReturnUrl();
   }
 }

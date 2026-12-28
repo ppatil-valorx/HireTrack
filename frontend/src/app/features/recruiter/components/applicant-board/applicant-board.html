@@ -78,8 +78,9 @@
 
     <p class="board-help">
       Stage counts include all applications; filters only change which applicant cards are shown.
-      Choose a new stage on a card to move an applicant with your keyboard.
+      Drag an applicant card to a permitted next stage, or use its Move to menu.
     </p>
+    <p class="visually-hidden" role="status" aria-live="polite">{{ dragAnnouncement() }}</p>
     @if (isLoading() && currentBoard.data.length > 0) {
       <p class="updating-message" role="status">Updating applicants…</p>
     }
@@ -96,6 +97,10 @@
         <section
           class="stage-column"
           [attr.data-stage]="stage.value"
+          [class.is-drop-target-valid]="isHoveredStageAllowed(stage.value)"
+          [class.is-drop-target-invalid]="
+            hoveredStage() === stage.value && !isHoveredStageAllowed(stage.value)
+          "
           [attr.aria-labelledby]="'stage-heading-' + stage.value"
         >
           <header class="stage-heading">
@@ -108,13 +113,38 @@
             </span>
           </header>
 
-          <div class="stage-cards">
+          <div
+            class="stage-cards"
+            cdkDropList
+            [id]="'stage-drop-' + stage.value"
+            [cdkDropListData]="stage.value"
+            [cdkDropListConnectedTo]="stageDropListIds"
+            [cdkDropListEnterPredicate]="canDropApplicant"
+            [cdkDropListSortingDisabled]="true"
+            //- $event.item.data: the applicant being dragged.
+            //- $event.container.data: the destination stage.
+            (cdkDropListDropped)="
+              onApplicantDropped($event.item.data, $event.container.data)
+            "
+          >
             @for (applicant of applicantsByStage()[stage.value]; track applicant.id) {
               <article
                 class="applicant-card"
+                cdkDrag
+                [cdkDragData]="applicant"
+                [cdkDragDisabled]="
+                  isLoading() ||
+                  isTransitionPending(applicant.id) ||
+                  pendingTransition() !== null ||
+                  getAllowedTransitions(applicant.stage).length === 0
+                "
+                (cdkDragStarted)="onApplicantDragStarted(applicant)"
+                (cdkDragMoved)="onApplicantDragMoved($event)"
+                (cdkDragEnded)="onApplicantDragEnded()"
                 [class.is-pending]="isTransitionPending(applicant.id)"
                 tabindex="0"
                 role="group"
+                aria-roledescription="draggable applicant card"
                 [attr.aria-label]="
                   'Applicant card for ' +
                   (applicant.candidate?.name ?? 'applicant') +
@@ -174,7 +204,9 @@
                   <select
                     [value]="getSelectedStage(applicant)"
                     [disabled]="
+                      isLoading() ||
                       isTransitionPending(applicant.id) ||
+                      pendingTransition() !== null ||
                       getAllowedTransitions(applicant.stage).length === 0
                     "
                     [attr.aria-label]="

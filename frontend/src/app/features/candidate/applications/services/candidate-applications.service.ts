@@ -15,6 +15,7 @@ const APPLICATIONS_PAGE_SIZE = 100;
 })
 export class CandidateApplicationsService {
   private readonly http = inject(HttpClient);
+  // This signal stores all applications belonging to the currently active candidate.
   private readonly applicationsState = signal<CandidateApplication[]>([]);
   private readonly hasLoadedApplications = signal(false);
   private applicationsRequest$: Observable<CandidateApplication[]> | null = null;

@@ -19,7 +19,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, map, merge, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -33,6 +33,7 @@ import {
   ProfileExperienceUpdate,
 } from '../../models/candidate-profile.models';
 import { CandidateProfileService } from '../../services/candidate-profile.service';
+import { controls } from '@primeuix/themes/nora-compat/picklist';
 
 type PersonalDetailsForm = FormGroup<{
   email: FormControl<string>;
@@ -75,6 +76,7 @@ const MAX_SKILLS = 30;
 const MAX_EXPERIENCE_ENTRIES = 20;
 const MAX_EDUCATION_ENTRIES = 10;
 
+// Converts a date into YYYY-MM-DD format using local time for date comparisons.
 function localDateString(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -82,6 +84,7 @@ function localDateString(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+// Validates experience dates to prevent missing, future, or incorrectly ordered dates.
 function validateExperienceDates(control: AbstractControl): ValidationErrors | null {
   const startDate = String(control.get('startDate')?.value ?? '');
   const endDate = String(control.get('endDate')?.value ?? '');
@@ -110,6 +113,7 @@ function validateExperienceDates(control: AbstractControl): ValidationErrors | n
   return Object.keys(errors).length > 0 ? errors : null;
 }
 
+// Ensures the education end year is not earlier than the start year.
 function validateEducationYears(control: AbstractControl): ValidationErrors | null {
   const startYear = control.get('startYear')?.value;
   const endYear = control.get('endYear')?.value;
@@ -118,6 +122,7 @@ function validateEducationYears(control: AbstractControl): ValidationErrors | nu
     : null;
 }
 
+// Extracts a meaningful error message from an API error, with a fallback if unavailable.
 function getApiMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
@@ -134,6 +139,7 @@ function getApiMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+// Compares two values to check whether the profile data has actually changed.
 function areValuesEqual(first: unknown, second: unknown): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
 }
@@ -150,6 +156,7 @@ export class CandidateProfile implements OnInit {
   private readonly profileService = inject(CandidateProfileService);
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentDate = localDateString();
@@ -170,6 +177,7 @@ export class CandidateProfile implements OnInit {
     experienceEntries: this.experienceEntries,
     educationEntries: this.educationEntries,
   });
+  //
   private readonly profileChangeRevision = signal(0);
   private readonly savedProfileSnapshot = signal<CandidateProfileData | null>(null);
   readonly skills = signal<string[]>([]);
@@ -202,10 +210,20 @@ export class CandidateProfile implements OnInit {
     () => this.hasUnsavedChanges() || this.selectedResumeFile() !== null,
   );
   readonly showUnsavedChangesDialog = signal(false);
-  readonly returnToApplicationUrl = this.getSafeReturnUrl();
 
   private pendingNavigationDecision: ((shouldLeave: boolean) => void) | null = null;
 
+  // Reads and validates the return URL so the candidate can continue the application after updating their profile.
+  get returnToApplicationUrl(): UrlTree | null {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    return returnUrl?.startsWith('/') &&
+      !returnUrl.startsWith('//') &&
+      !returnUrl.includes('\\')
+      ? this.router.parseUrl(returnUrl)
+      : null;
+  }
+
+  // Initializes form-change tracking and loads the candidate's profile when the page opens.
   ngOnInit(): void {
     merge(
       this.personalForm.valueChanges,
@@ -221,6 +239,7 @@ export class CandidateProfile implements OnInit {
     this.loadProfile();
   }
 
+  // Fetches the candidate's profile from the API and populates the form, or displays an error.
   loadProfile(): void {
     this.profileStatus.set('loading');
     this.profileError.set('');
@@ -241,6 +260,7 @@ export class CandidateProfile implements OnInit {
       .subscribe();
   }
 
+  // Adds a skill after checking that it is not empty, duplicated, or above the allowed limit.
   addSkill(): void {
     const skill = this.skillDraft.value.trim();
     this.skillError.set('');
@@ -268,10 +288,12 @@ export class CandidateProfile implements OnInit {
     this.skillDraft.setValue('');
   }
 
+  // Removes the selected skill from the candidate's skills list.
   removeSkill(skillToRemove: string): void {
     this.skills.update((currentSkills) => currentSkills.filter((skill) => skill !== skillToRemove));
   }
 
+  // Adds a new experience form entry so the candidate can enter another work experience.
   addExperience(): void {
     if (this.experienceEntries.length >= MAX_EXPERIENCE_ENTRIES) {
       return;
@@ -280,10 +302,12 @@ export class CandidateProfile implements OnInit {
     this.experienceEntries.push(this.createExperienceForm());
   }
 
+  // Removes the selected work experience entry from the form.
   removeExperience(index: number): void {
     this.experienceEntries.removeAt(index);
   }
 
+  // Updates the current-employment status and clears the end date when the candidate still works there.
   setCurrentEmployment(index: number, isCurrent: boolean): void {
     const entry = this.experienceEntries.at(index);
     entry.controls.current.setValue(isCurrent);
@@ -292,6 +316,7 @@ export class CandidateProfile implements OnInit {
     }
   }
 
+  // Adds a new education form entry so the candidate can enter another educational qualification.
   addEducation(): void {
     if (this.educationEntries.length >= MAX_EDUCATION_ENTRIES) {
       return;
@@ -300,10 +325,12 @@ export class CandidateProfile implements OnInit {
     this.educationEntries.push(this.createEducationForm());
   }
 
+  // Removes the selected education entry from the form.
   removeEducation(index: number): void {
     this.educationEntries.removeAt(index);
   }
 
+  // Validates the form, detects changed fields, and saves the updated profile through the API.
   saveProfile(): void {
     if (this.isSaving()) {
       return;
@@ -356,6 +383,7 @@ export class CandidateProfile implements OnInit {
       .subscribe();
   }
 
+  // Validates the selected resume's file type, size, and allowed resume count before upload.
   onResumeFileSelected(event: Event): void {
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement)) {
@@ -389,6 +417,7 @@ export class CandidateProfile implements OnInit {
     this.selectedResumeFile.set(file);
   }
 
+  // Uploads the selected PDF resume and reloads the profile to display the updated resume list.
   uploadResume(): void {
     const file = this.selectedResumeFile();
     if (!file || this.isUploadingResume()) {
@@ -400,6 +429,7 @@ export class CandidateProfile implements OnInit {
     this.profileService
       .uploadResume(file)
       .pipe(
+        //If the upload succeeds, we want to refresh the profile details to reflect the new resume.
         switchMap((resume) =>
           this.profileService.loadProfile().pipe(
             map(() => resume),
@@ -428,14 +458,17 @@ export class CandidateProfile implements OnInit {
       .subscribe();
   }
 
+  // Stores the resume ID that the candidate wants to delete so the UI can show a confirmation.
   requestResumeDeletion(resumeId: string): void {
     this.resumeToDelete.set(resumeId);
   }
 
+  // Cancels the resume deletion request and closes the confirmation UI.
   cancelResumeDeletion(): void {
     this.resumeToDelete.set(null);
   }
 
+  // Deletes the selected resume through the API and reloads the profile to reflect the change.
   deleteResume(resumeId: string): void {
     if (this.isDeletingResume()) {
       return;
@@ -473,10 +506,12 @@ export class CandidateProfile implements OnInit {
       .subscribe();
   }
 
+  // Converts a file size from bytes into a readable KB value for display.
   formatFileSize(size: number): string {
     return `${(size / 1024).toFixed(0)} KB`;
   }
 
+  // Checks for unsaved changes and asks the candidate whether to stay or leave before route navigation.
   canDeactivate(): boolean | Promise<boolean> {
     if (!this.authService.isAuthenticated()) {
       this.resolveUnsavedNavigation(true);
@@ -503,12 +538,14 @@ export class CandidateProfile implements OnInit {
     });
   }
 
+  // Closes the unsaved-changes dialog and resolves the pending navigation decision.
   resolveUnsavedNavigation(shouldLeave: boolean): void {
     this.showUnsavedChangesDialog.set(false);
     this.pendingNavigationDecision?.(shouldLeave);
     this.pendingNavigationDecision = null;
   }
 
+  //Used here to listen for the browser's beforeunload event, which occurs when the user tries to leave or reload the page.
   @HostListener('window:beforeunload', ['$event'])
   handleBeforeUnload(event: BeforeUnloadEvent): void {
     if (!this.hasPendingChanges()) {
@@ -519,6 +556,7 @@ export class CandidateProfile implements OnInit {
     event.returnValue = '';
   }
 
+  //Sets the form controls to reflect the provided profile data.
   private setProfileForms(profile: CandidateProfileData): void {
     this.personalForm.reset(
       {
@@ -546,6 +584,7 @@ export class CandidateProfile implements OnInit {
     this.profileForm.markAsUntouched();
   }
 
+  // Creates a validated FormGroup for one work experience entry, using existing data or empty defaults.
   private createExperienceForm(value?: ProfileExperience): ExperienceForm {
     return this.formBuilder.nonNullable.group(
       {
@@ -561,6 +600,7 @@ export class CandidateProfile implements OnInit {
     );
   }
 
+  // Creates a validated FormGroup for one education entry, using existing data or empty defaults.
   private createEducationForm(value?: ProfileEducation): EducationForm {
     return new FormGroup(
       {
@@ -596,8 +636,11 @@ export class CandidateProfile implements OnInit {
     );
   }
 
+  //Creates a set of changes based on the current form values and the provided profile data.
   private createProfileChanges(profile: CandidateProfileData): CandidateProfileUpdate {
     const changes: CandidateProfileUpdate = {};
+    //Because your email control is disabled.
+    //A disabled control is excluded from normal .value, but getRawValue() includes disabled controls.
     const personalDetails = this.personalForm.getRawValue();
     const normalizedDetails = {
       name: personalDetails.name.trim(),
@@ -649,12 +692,5 @@ export class CandidateProfile implements OnInit {
     }
 
     return changes;
-  }
-
-  private getSafeReturnUrl(): string | null {
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    return returnUrl?.startsWith('/candidate/apply/') && !returnUrl.startsWith('//')
-      ? returnUrl
-      : null;
   }
 }
