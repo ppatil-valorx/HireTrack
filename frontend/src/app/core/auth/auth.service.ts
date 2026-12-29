@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, finalize, firstValueFrom, from, map, of,Observable, switchMap, tap, throwError } from 'rxjs';
+import { catchError, defer, finalize, firstValueFrom, from, map, of, Observable, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StorageService } from '../storage/storage.service';
 import { SUPPRESS_AUTH_REDIRECT, SUPPRESS_GLOBAL_ERROR_TOAST } from '../http/http-context.tokens';
@@ -29,20 +29,37 @@ export class AuthService {
   register(request: RegisterRequest): Observable<AuthSession> { return this.authenticate('register', request); }
   login(request: LoginRequest): Observable<AuthSession> { return this.authenticate('login', request); }
 
-  logout(): Promise<void> {
-    if (this.logoutPromise && this.loggingOut) return this.logoutPromise;
+ 
+logout(): Observable<void> {
+  return defer(() => {
+    if (this.logoutPromise && this.loggingOut) {
+      return from(this.logoutPromise);
+    }
+
     const operationId = ++this.operationId;
+
     this.loggingOut = true;
     this.authenticationPending = false;
     this.session.set(null);
-    const operation = this.enqueueStorage(() => this.storage.removeItem(AUTH_STORAGE_KEY));
-    this.logoutPromise = operation;
-    void operation.then(
-      () => this.finishLogout(operation, operationId, true),
-      () => this.finishLogout(operation, operationId, false),
+
+    const operation = this.enqueueStorage(
+      () => this.storage.removeItem(AUTH_STORAGE_KEY)
     );
-    return operation;
-  }
+
+    this.logoutPromise = operation;
+
+    return from(operation).pipe(
+      tap(() => {
+        this.finishLogout(operation, operationId, true);
+      }),
+      catchError((error: unknown) => {
+        this.finishLogout(operation, operationId, false);
+        return throwError(() => error);
+      })
+    );
+  });
+}
+
 
   getCurrentUser(): Observable<AuthUser> {
     const operationId = this.operationId;
@@ -152,6 +169,7 @@ private persistAuthenticationSession(
       : Promise.resolve()));
   }
 
+  //is used to execute IndexedDB operations one after another instead of allowing them to run simultaneously.
   private enqueueStorage(operation: () => Promise<unknown>): Promise<void> {
     const result = this.storageQueue.then(operation, operation).then(() => undefined);
     this.storageQueue = result.catch(() => undefined);
