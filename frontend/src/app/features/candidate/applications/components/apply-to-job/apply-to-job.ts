@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, map, tap } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 import { ToastService } from '../../../../../core/notifications/toast.service';
 import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
 import { JobDetail } from '../../../../jobs/job.models';
@@ -15,7 +16,6 @@ import { CandidateApplicationsService } from '../../services/candidate-applicati
 
 interface ApiFailure {
   code: string;
-  message: string;
   details?: unknown;
 }
 
@@ -36,7 +36,6 @@ function getApiFailure(error: unknown): ApiFailure | null {
   }
   return {
     code: body.code,
-    message: body.message,
     ...('details' in body ? { details: body.details } : {}),
   };
 }
@@ -132,8 +131,10 @@ export class ApplyToJob implements OnInit {
         .pipe(
           catchError((error: unknown) => {
             this.submissionError.set(
-              getApiFailure(error)?.message ??
+              getApiErrorMessage(
+                error,
                 'Application status could not be checked. The server will still verify duplicates.',
+              ),
             );
             return EMPTY;
           }),
@@ -192,8 +193,9 @@ export class ApplyToJob implements OnInit {
 
   private handleSubmissionError(error: unknown): void {
     const failure = getApiFailure(error);
+    const message = getApiErrorMessage(error, 'Your application could not be submitted.');
     if (failure?.code === 'PROFILE_INCOMPLETE') {
-      this.submissionError.set(failure.message);
+      this.submissionError.set(message);
       this.profileState.set('loading');
       this.profileService
         .loadProfile()
@@ -210,7 +212,7 @@ export class ApplyToJob implements OnInit {
     }
 
     if (failure?.code === 'ALREADY_APPLIED') {
-      this.submissionError.set(failure.message);
+      this.submissionError.set(message);
       this.applicationsService
         .loadMyApplications(true)
         .pipe(
@@ -232,7 +234,7 @@ export class ApplyToJob implements OnInit {
       );
     }
 
-    this.submissionError.set(failure?.message ?? 'Your application could not be submitted.');
+    this.submissionError.set(message);
   }
 
   private getReturnUrl(returnUrl: string | null): string {

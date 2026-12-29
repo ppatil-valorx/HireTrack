@@ -1,5 +1,4 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
@@ -50,6 +49,7 @@ import {
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { ToastService } from '../../../../core/notifications/toast.service';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 import { BackButton } from '../../../../layout/navigation/back-button/back-button';
 import { InterviewScheduler } from './interview-scheduler/interview-scheduler';
 
@@ -94,23 +94,6 @@ function offerSalaryValidator(control: AbstractControl): ValidationErrors | null
     salary <= MAX_OFFER_SALARY
     ? null
     : { salaryInvalid: true };
-}
-
-function getApiMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-  const response: unknown = error.error;
-  if (
-    response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string' &&
-    response.message.trim()
-  ) {
-    return response.message;
-  }
-  return fallback;
 }
 
 function groupApplicants(
@@ -224,7 +207,7 @@ export class ApplicantBoard implements OnInit {
             tap((board) => this.board.set(board)),
             catchError((error: unknown) => {
               this.pageError.set(
-                getApiMessage(error, 'Applicants for this job could not be loaded.'),
+                getApiErrorMessage(error, 'Applicants for this job could not be loaded.'),
               );
               return EMPTY;
             }),
@@ -583,7 +566,7 @@ export class ApplicantBoard implements OnInit {
             `${applicant.candidate?.name ?? 'Applicant'} remains in ${this.getStageLabel(applicant.stage)}.`,
           );
           this.toastService.error(
-            getApiMessage(
+            getApiErrorMessage(
               error,
               'The applicant could not be moved. Their stage has not changed.',
             ),

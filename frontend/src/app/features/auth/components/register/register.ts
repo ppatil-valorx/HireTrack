@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RegisterRequest } from '../../../../core/auth/models/auth.models';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 import { ToastService } from '../../../../core/notifications/toast.service';
 
 @Component({
@@ -61,7 +62,7 @@ export class Register {
         catchError((error: unknown) => {
           const apiError = this.authService.getStoredApiError(error);
           this.backendError.set(
-            apiError?.message ?? 'Unable to create your account. Please try again.',
+            getApiErrorMessage(error, 'Unable to create your account. Please try again.'),
           );
           this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
           return EMPTY;

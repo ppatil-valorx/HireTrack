@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,6 +6,7 @@ import { EMPTY, catchError, tap } from 'rxjs';
 import { ApplicationWithdrawal } from '../application-withdrawal/application-withdrawal';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 
 type ApplicationFilter = 'applied' | 'withdrawn';
 
@@ -16,22 +16,6 @@ const ACTIVE_APPLICATION_STAGES: readonly ApplicationStage[] = [
   'interview',
   'offer',
 ];
-
-function getApiMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-  const response: unknown = error.error;
-  if (
-    response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string'
-  ) {
-    return response.message;
-  }
-  return fallback;
-}
 
 @Component({
   selector: 'app-my-applications',
@@ -75,7 +59,7 @@ export class MyApplications implements OnInit {
       .pipe(
         tap(() => this.pageState.set('loaded')),
         catchError((error: unknown) => {
-          this.pageError.set(getApiMessage(error, 'Your applications could not be loaded.'));
+          this.pageError.set(getApiErrorMessage(error, 'Your applications could not be loaded.'));
           this.pageState.set('error');
           return EMPTY;
         }),

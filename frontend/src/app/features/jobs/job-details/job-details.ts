@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BackButton } from '../../../layout/navigation/back-button/back-button';
 import { ConfirmationDialog } from '../../../core/confirmation/confirmation-dialog';
 import { ToastService } from '../../../core/notifications/toast.service';
+import { getApiErrorMessage } from '../../../core/http/api-error.util';
 import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
 type JobDetailsState =
@@ -35,17 +36,6 @@ function isJobNotFound(error: unknown): boolean {
 
   const response = error.error as { code?: unknown } | null;
   return response?.code === 'NOT_FOUND';
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    const response = error.error as { message?: unknown } | null;
-    if (typeof response?.message === 'string') {
-      return response.message;
-    }
-  }
-
-  return 'Job details could not be loaded. Please try again.';
 }
 
 @Component({
@@ -113,7 +103,10 @@ export class JobDetails {
             of<JobDetailsState>(
               isJobNotFound(error)
                 ? { status: 'not-found' }
-                : { status: 'error', message: getErrorMessage(error) },
+                : {
+                    status: 'error',
+                    message: getApiErrorMessage(error, 'Job details could not be loaded. Please try again.'),
+                  },
             ),
           ),
           startWith<JobDetailsState>({ status: 'loading' }),
@@ -161,7 +154,7 @@ export class JobDetails {
         this.toastService.success(`"${job.title}" was closed.`);
       }),
       catchError((error: unknown) => {
-        this.toastService.error(getErrorMessage(error));
+        this.toastService.error(getApiErrorMessage(error, 'Job details could not be loaded. Please try again.'));
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -178,7 +171,7 @@ export class JobDetails {
         this.toastService.success(`"${job.title}" was reopened.`);
       }),
       catchError((error: unknown) => {
-        this.toastService.error(getErrorMessage(error));
+        this.toastService.error(getApiErrorMessage(error, 'Job details could not be loaded. Please try again.'));
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -208,7 +201,7 @@ export class JobDetails {
         void this.router.navigate(['/recruiter']);
       }),
       catchError((error: unknown) => {
-        this.toastService.error(getErrorMessage(error));
+        this.toastService.error(getApiErrorMessage(error, 'Job details could not be loaded. Please try again.'));
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef),

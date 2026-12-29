@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,6 +9,7 @@ import { ToastService } from '../../../../../core/notifications/toast.service';
 import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
 import { CandidateInterviewResponseRequest } from '../../../../interviews/models/interview.models';
 import { InterviewsService } from '../../../../interviews/services/interviews.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 
 type PageState = 'loading' | 'loaded' | 'error';
 
@@ -45,16 +45,6 @@ const RESCHEDULE_REASONS = [
     message: 'I am experiencing technical difficulties and would like to request a rescheduled interview.',
   },
 ] as const;
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof HttpErrorResponse && typeof error.error === 'object' && error.error !== null) {
-    const message: unknown = 'message' in error.error ? error.error.message : null;
-    if (typeof message === 'string' && message.trim()) {
-      return message;
-    }
-  }
-  return fallback;
-}
 
 @Component({
   selector: 'app-upcoming-interviews',
@@ -95,7 +85,10 @@ export class UpcomingInterviews implements OnInit {
         }),
         catchError((error: unknown) => {
           this.pageError.set(
-            getErrorMessage(error, 'Your upcoming interviews could not be loaded. Please try again.'),
+            getApiErrorMessage(
+              error,
+              'Your upcoming interviews could not be loaded. Please try again.',
+            ),
           );
           this.pageState.set('error');
           return EMPTY;
@@ -165,7 +158,12 @@ export class UpcomingInterviews implements OnInit {
           );
         }),
         catchError((error: unknown) => {
-          this.toastService.error(getErrorMessage(error, 'Your interview response could not be sent. Please try again.'));
+          this.toastService.error(
+            getApiErrorMessage(
+              error,
+              'Your interview response could not be sent. Please try again.',
+            ),
+          );
           return EMPTY;
         }),
         // finalize(

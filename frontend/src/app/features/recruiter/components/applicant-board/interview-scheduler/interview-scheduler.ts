@@ -32,6 +32,7 @@ import {
 } from '../../../../interviews/models/interview.models';
 import { InterviewsService } from '../../../../interviews/services/interviews.service';
 import { ToastService } from '../../../../../core/notifications/toast.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 
 const INTERVIEW_DURATIONS: readonly InterviewDuration[] = [30, 45, 60, 90, 120, 150, 180];
 
@@ -151,16 +152,6 @@ function readConflictList(error: unknown): InterviewConflict[] {
         typeof item['interviewId'] === 'string' ||
         typeof item['interviewId'] === 'number'),
   );
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse && isRecord(error.error)) {
-    const message = error.error['message'];
-    if (typeof message === 'string' && message.trim()) {
-      return message;
-    }
-  }
-  return 'The interview could not be saved. Check the details and try again.';
 }
 
 interface InterviewFormControls {
@@ -292,10 +283,18 @@ export class InterviewScheduler implements OnInit, AfterViewInit {
             this.errorMessage.set(
               clashes.length > 0
                 ? 'Scheduling conflict. Review the existing interview time below and choose another slot.'
-                : getErrorMessage(error),
+                : getApiErrorMessage(
+                    error,
+                    'The interview could not be saved. Check the details and try again.',
+                  ),
             );
           } else {
-            this.errorMessage.set(getErrorMessage(error));
+            this.errorMessage.set(
+              getApiErrorMessage(
+                error,
+                'The interview could not be saved. Check the details and try again.',
+              ),
+            );
             this.toastService.error(this.errorMessage());
           }
           return EMPTY;

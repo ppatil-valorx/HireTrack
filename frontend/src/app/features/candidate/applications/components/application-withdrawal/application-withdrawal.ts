@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
@@ -13,24 +12,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ToastService } from '../../../../../core/notifications/toast.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
-
-function getApiMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-  const response: unknown = error.error;
-  if (
-    response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string'
-  ) {
-    return response.message;
-  }
-  return fallback;
-}
 
 @Component({
   selector: 'app-application-withdrawal',
@@ -110,7 +94,7 @@ export class ApplicationWithdrawal {
         }),
         catchError((error: unknown) => {
           this.withdrawalError.set(
-            getApiMessage(error, 'This application could not be withdrawn.'),
+            getApiErrorMessage(error, 'This application could not be withdrawn.'),
           );
           setTimeout(() => this.confirmButton()?.nativeElement.focus());
           return EMPTY;

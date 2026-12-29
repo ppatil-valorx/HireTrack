@@ -14,6 +14,7 @@ import {
 } from '../../models/recruiter-applicant.models';
 import { RecruiterApplicantsService } from '../../services/recruiter-applicants.service';
 import { InterviewScheduler } from '../applicant-board/interview-scheduler/interview-scheduler';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 
 type ApplicantDetailsState =
   | { status: 'loading' }
@@ -23,19 +24,6 @@ type ApplicantDetailsState =
 
 function isNotFound(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status === 404;
-}
-
-function getApiMessage(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return 'Applicant details could not be loaded. Please try again.';
-  }
-  const response: unknown = error.error;
-  return response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string'
-    ? response.message
-    : 'Applicant details could not be loaded. Please try again.';
 }
 
 @Component({
@@ -80,7 +68,13 @@ export class ApplicantDetails {
             of<ApplicantDetailsState>(
               isNotFound(error)
                 ? { status: 'not-found' }
-                : { status: 'error', message: getApiMessage(error) },
+                : {
+                    status: 'error',
+                    message: getApiErrorMessage(
+                      error,
+                      'Applicant details could not be loaded. Please try again.',
+                    ),
+                  },
             ),
           ),
           startWith<ApplicantDetailsState>({ status: 'loading' }),

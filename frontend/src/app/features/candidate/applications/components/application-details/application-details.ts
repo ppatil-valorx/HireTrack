@@ -1,5 +1,4 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +20,7 @@ import { CandidateProfileService } from '../../../profile/services/candidate-pro
 import { ApplicationStage, CandidateApplication } from '../../models/application.models';
 import { CandidateApplicationsService } from '../../services/candidate-applications.service';
 import { BackButton } from '../../../../../layout/navigation/back-button/back-button';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 
 const APPLICATION_REFRESH_INTERVAL_MS = 30_000;
 const APPLICATION_PIPELINE: readonly ApplicationStage[] = [
@@ -43,22 +43,6 @@ type ApplicationDetailState =
 
 type ApplicationRefreshEvent =
   { type: 'loaded'; application: CandidateApplication } | { type: 'error'; message: string };
-
-function getApiMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-  const response: unknown = error.error;
-  if (
-    response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string'
-  ) {
-    return response.message;
-  }
-  return fallback;
-}
 
 @Component({
   selector: 'app-application-details',
@@ -113,7 +97,7 @@ export class ApplicationDetails {
           catchError((error: unknown) =>
             of<ApplicationRefreshEvent>({
               type: 'error',
-              message: getApiMessage(error, 'Application details could not be refreshed.'),
+              message: getApiErrorMessage(error, 'Application details could not be refreshed.'),
             }),
           ),
         ),

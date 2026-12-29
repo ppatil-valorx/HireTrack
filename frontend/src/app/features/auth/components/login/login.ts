@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { LoginRequest } from '../../../../core/auth/models/auth.models';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 import { ToastService } from '../../../../core/notifications/toast.service';
 
 @Component({
@@ -55,7 +56,7 @@ export class Login {
         }),
         catchError((error: unknown) => {
           const apiError = this.authService.getStoredApiError(error);
-          this.backendError.set(apiError?.message ?? 'Unable to log in. Please try again.');
+          this.backendError.set(getApiErrorMessage(error, 'Unable to log in. Please try again.'));
           this.backendFieldErrors.set(apiError?.fieldErrors ?? {});
           return EMPTY;
         }),

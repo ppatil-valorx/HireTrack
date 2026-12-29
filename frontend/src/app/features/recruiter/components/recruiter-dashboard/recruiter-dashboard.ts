@@ -1,30 +1,15 @@
 import { DecimalPipe, DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 import { ToastService } from '../../../../core/notifications/toast.service';
 import { JobService } from '../../../jobs/job.service';
 import { RecruiterJob } from '../../../jobs/job.models';
 
-interface ApiFailure {
-  code: string;
-  message: string;
-}
-
 type DashboardAction = { type: 'delete'; job: RecruiterJob } | null;
-
-function getApiFailure(error: unknown): ApiFailure | null {
-  if (!(error instanceof HttpErrorResponse) || !error.error || typeof error.error !== 'object') {
-    return null;
-  }
-  const body = error.error as { code?: unknown; message?: unknown };
-  return typeof body.code === 'string' && typeof body.message === 'string'
-    ? { code: body.code, message: body.message }
-    : null;
-}
 
 @Component({
   selector: 'app-recruiter-dashboard',
@@ -68,7 +53,7 @@ export class RecruiterDashboard implements OnInit {
           this.pageState.set('loaded');
         }),
         catchError((error: unknown) => {
-          this.pageError.set(getApiFailure(error)?.message ?? 'Your jobs could not be loaded.');
+          this.pageError.set(getApiErrorMessage(error, 'Your jobs could not be loaded.'));
           this.pageState.set('error');
           return EMPTY;
         }),
@@ -87,7 +72,7 @@ export class RecruiterDashboard implements OnInit {
         this.toastService.success(`"${job.title}" was closed.`);
       }),
       catchError((error: unknown) => {
-        this.toastService.error(getApiFailure(error)?.message ?? 'The job could not be closed.');
+        this.toastService.error(getApiErrorMessage(error, 'The job could not be closed.'));
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -142,8 +127,7 @@ export class RecruiterDashboard implements OnInit {
           this.toastService.success(`"${currentAction.job.title}" was deleted.`);
         }),
         catchError((error: unknown) => {
-          const failure = getApiFailure(error);
-          this.actionError.set(failure?.message ?? 'The job could not be deleted.');
+          this.actionError.set(getApiErrorMessage(error, 'The job could not be deleted.'));
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -166,8 +150,7 @@ export class RecruiterDashboard implements OnInit {
           this.toastService.success(`"${job.title}" was reopened.`);
         }),
         catchError((error: unknown) => {
-          const failure = getApiFailure(error);
-          this.toastService.error(failure?.message ?? 'The job could not be reopened.');
+          this.toastService.error(getApiErrorMessage(error, 'The job could not be reopened.'));
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),

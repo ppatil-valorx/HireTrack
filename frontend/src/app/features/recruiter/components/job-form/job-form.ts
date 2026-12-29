@@ -11,6 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError, finalize, tap } from 'rxjs';
 import { ConfirmationDialog } from '../../../../core/confirmation/confirmation-dialog';
+import { getApiErrorMessage } from '../../../../core/http/api-error.util';
 import { ToastService } from '../../../../core/notifications/toast.service';
 import { BackButton } from '../../../../layout/navigation/back-button/back-button';
 import {
@@ -25,7 +26,6 @@ import { JobService } from '../../../jobs/job.service';
 
 interface ApiFailure {
   code: string;
-  message: string;
   fieldErrors?: Record<string, string>;
 }
 
@@ -66,7 +66,6 @@ function getApiFailure(error: unknown): ApiFailure | null {
   return typeof body.code === 'string' && typeof body.message === 'string'
     ? {
         code: body.code,
-        message: body.message,
         ...(body.fieldErrors && typeof body.fieldErrors === 'object'
           ? { fieldErrors: body.fieldErrors as Record<string, string> }
           : {}),
@@ -158,7 +157,7 @@ export class JobForm implements OnInit {
       .pipe(
         tap((job) => this.populateForm(job)),
         catchError((error: unknown) => {
-          this.pageError.set(getApiFailure(error)?.message ?? 'This job could not be loaded.');
+          this.pageError.set(getApiErrorMessage(error, 'This job could not be loaded.'));
           this.pageState.set('error');
           return EMPTY;
         }),
@@ -251,7 +250,7 @@ export class JobForm implements OnInit {
         }),
         catchError((error: unknown) => {
           const failure = getApiFailure(error);
-          this.submitError.set(failure?.message ?? 'The job could not be saved.');
+          this.submitError.set(getApiErrorMessage(error, 'The job could not be saved.'));
           this.fieldErrors.set(failure?.fieldErrors ?? {});
           return EMPTY;
         }),

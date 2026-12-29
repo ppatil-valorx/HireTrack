@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   computed,
@@ -33,6 +32,7 @@ import {
   ProfileExperienceUpdate,
 } from '../../models/candidate-profile.models';
 import { CandidateProfileService } from '../../services/candidate-profile.service';
+import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
 import { controls } from '@primeuix/themes/nora-compat/picklist';
 
 type PersonalDetailsForm = FormGroup<{
@@ -120,23 +120,6 @@ function validateEducationYears(control: AbstractControl): ValidationErrors | nu
   return typeof startYear === 'number' && typeof endYear === 'number' && endYear < startYear
     ? { endYearBeforeStart: true }
     : null;
-}
-
-// Extracts a meaningful error message from an API error, with a fallback if unavailable.
-function getApiMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-  const response: unknown = error.error;
-  if (
-    response &&
-    typeof response === 'object' &&
-    'message' in response &&
-    typeof response.message === 'string'
-  ) {
-    return response.message;
-  }
-  return fallback;
 }
 
 // Compares two values to check whether the profile data has actually changed.
@@ -251,7 +234,7 @@ export class CandidateProfile implements OnInit {
           this.profileStatus.set('loaded');
         }),
         catchError((error: unknown) => {
-          this.profileError.set(getApiMessage(error, 'Your profile could not be loaded.'));
+          this.profileError.set(getApiErrorMessage(error, 'Your profile could not be loaded.'));
           this.profileStatus.set('error');
           return EMPTY;
         }),
@@ -374,7 +357,7 @@ export class CandidateProfile implements OnInit {
           this.toastService.success('Your profile has been updated.', undefined, 'profile');
         }),
         catchError((error: unknown) => {
-          this.saveError.set(getApiMessage(error, 'Your profile could not be saved.'));
+          this.saveError.set(getApiErrorMessage(error, 'Your profile could not be saved.'));
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -435,7 +418,7 @@ export class CandidateProfile implements OnInit {
             map(() => resume),
             catchError((error: unknown) => {
               this.profileError.set(
-                getApiMessage(
+                getApiErrorMessage(
                   error,
                   'The resume was uploaded, but profile details did not refresh.',
                 ),
@@ -449,7 +432,7 @@ export class CandidateProfile implements OnInit {
           this.toastService.success('Your resume has been uploaded.');
         }),
         catchError((error: unknown) => {
-          this.resumeError.set(getApiMessage(error, 'Your resume could not be uploaded.'));
+          this.resumeError.set(getApiErrorMessage(error, 'Your resume could not be uploaded.'));
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -483,7 +466,7 @@ export class CandidateProfile implements OnInit {
           this.profileService.loadProfile().pipe(
             catchError((error: unknown) => {
               this.profileError.set(
-                getApiMessage(
+                getApiErrorMessage(
                   error,
                   'The resume was deleted, but profile details did not refresh.',
                 ),
@@ -494,7 +477,7 @@ export class CandidateProfile implements OnInit {
         ),
         tap(() => this.toastService.success('Your resume has been deleted.')),
         catchError((error: unknown) => {
-          this.resumeError.set(getApiMessage(error, 'Your resume could not be deleted.'));
+          this.resumeError.set(getApiErrorMessage(error, 'Your resume could not be deleted.'));
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
