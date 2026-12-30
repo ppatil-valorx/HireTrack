@@ -3,10 +3,11 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "serve -s dist/hiretrack/browser -l $PORT",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
+   
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -20,6 +21,7 @@
     "@angular/router": "^22.2.0",
     "localforage": "^1.10.0",
     "rxjs": "~7.8.0",
+    "serve": "^14.2.8",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
