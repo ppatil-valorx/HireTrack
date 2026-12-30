@@ -57,7 +57,7 @@ export class Register {
       .pipe(
         tap(() => {
           this.toastService.success('Your account has been created.');
-          void this.router.navigate(['/jobs']);
+           this.router.navigate(['/jobs']);
         }),
         catchError((error: unknown) => {
           const apiError = this.authService.getStoredApiError(error);

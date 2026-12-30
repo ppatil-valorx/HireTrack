@@ -137,6 +137,7 @@ export class JobList implements OnInit {
   );
 
   readonly listingState = toSignal(this.listingState$, {
+    
     initialValue: parseListingState(this.route.snapshot.queryParamMap),
   });
 
