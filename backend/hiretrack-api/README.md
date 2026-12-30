@@ -1,8 +1,8 @@
 # HireTrack mock API
 
-A ready-made REST API for the HireTrack Angular capstone. It runs on your own machine and keeps its data in a JSON file. It behaves like a real server: responses take time, some requests fail, sessions expire, and the business rules are enforced by the server too.
+A REST API for the HireTrack Angular capstone. It uses a JSON file for data, can run locally or on Railway, and enforces the application business rules on the server.
 
-You only build the Angular front-end. Nothing in this folder needs to change.
+The API supports local development and a single Railway backend instance with a persistent volume.
 
 **Contents**
 
@@ -32,7 +32,7 @@ The API is now at **http://localhost:3000/api**. The first start creates demo da
 | `npm start` | Normal mode: every request waits 300-1500 ms and about 1 in 15 requests fail |
 | `npm run start:calm` | No delays and no random failures |
 | `npm run start:short-session` | Sessions expire after 2 minutes, to test what happens when a session ends |
-| `npm run reset` | Replaces all data with fresh demo data. Stop the server first, then start it again |
+| `npm run reset` | Destructively replaces all data with fresh demo data. Stop the server first, then start it again |
 
 Settings can be combined after `--`, for example `npm start -- --port=3005 --token-ttl=5`.
 
@@ -44,11 +44,40 @@ Settings can be combined after `--`, for example `npm start -- --port=3005 --tok
 | `--fail-rate` | `0.0667` | Share of requests that fail, from 0 to 1 |
 | `--token-ttl` | `60` | Session length in minutes (minimum 0.1) |
 
-The same settings work as environment variables: `PORT`, `CHAOS`, `MIN_DELAY_MS`, `MAX_DELAY_MS`, `FAIL_RATE`, `TOKEN_TTL_MINUTES`.
+The same settings work as environment variables: `PORT`, `CHAOS`, `MIN_DELAY_MS`, `MAX_DELAY_MS`, `FAIL_RATE`, `TOKEN_TTL_MINUTES`, `TOKEN_SECRET`, and `CORS_ORIGINS`.
 
 Dates in the demo data (job deadlines, upcoming interviews) are calculated when the data is created. Run `npm run reset` before a demo so they are current.
 
-**Where the data lives.** There is no database to install. All data is kept in `data/db.json`, and uploaded resumes in `uploads/resumes/`. The server reads the file when it starts and writes it back after every change, so data survives restarts. Each copy of this folder has its own data.
+**Where the data lives.** There is no database to install. By default, data is kept in `data/db.json` and uploaded resumes in `uploads/resumes/`. When `DATA_DIR` is set, both are stored under that root: the database at `<DATA_DIR>/db.json` and resumes at `<DATA_DIR>/uploads/resumes/`. The server reads the JSON database at startup and writes changes back to it.
+
+### Railway deployment
+
+Configure the Railway service to use the `backend/hiretrack-api` directory as its root and set the start command to:
+
+```text
+npm run start:calm
+```
+
+Attach a persistent volume mounted at **`/data`**, then set:
+
+| Variable | Required value |
+| --- | --- |
+| `DATA_DIR` | `/data` |
+| `NODE_ENV` | `production` |
+| `TOKEN_SECRET` | A private, randomly generated secret of at least 32 characters |
+| `CORS_ORIGINS` | Exact Angular frontend origin(s), comma-separated, e.g. `https://hiretrack-qa.example` |
+
+Railway supplies `PORT`; the API uses it and listens on `0.0.0.0`. Production startup fails if `TOKEN_SECRET` or `CORS_ORIGINS` is missing or invalid. CORS allows only configured origins; local development defaults to `http://localhost:4200` and `http://127.0.0.1:4200`. Non-browser requests without an `Origin` header are allowed without CORS response headers.
+
+With `DATA_DIR=/data`, the database is `/data/db.json` and uploaded or seeded resumes are under `/data/uploads/resumes/`. Normal startup creates demo data only if the database file is absent, and does not remove existing resumes. Keep the deployment to **one backend instance**: the JSON store has no cross-process locking.
+
+Existing local `data/` and resume files are ignored by Git and are not included in a deployment. A new, empty Railway volume will therefore receive demo data on its first start. To preserve QA data, copy the existing `db.json` and the complete resume directory to the volume before starting the deployed service.
+
+Back up both `/data/db.json` and `/data/uploads/resumes/` together. Use a Railway volume snapshot or stop the service before copying so the JSON file and resumes represent a consistent point in time. Keep backups outside the volume as well.
+
+**Do not run `npm run reset` against the QA volume unless intentional data deletion is required.** The reset command replaces the database and deletes/recreates the resume directory.
+
+**Resume access note:** Resume URLs remain unauthenticated static links to preserve the existing API behavior. Anyone who obtains a resume URL can download that file; do not use this deployment for confidential resumes without a separately planned access-control change.
 
 ---
 

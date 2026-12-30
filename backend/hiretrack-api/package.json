@@ -11,7 +11,8 @@
     "start": "node src/server.js",
     "start:calm": "node src/server.js --chaos=off",
     "start:short-session": "node src/server.js --token-ttl=2",
-    "reset": "node scripts/reset.js"
+    "reset": "node scripts/reset.js",
+    "test": "node --test"
   },
   "dependencies": {
     "cors": "^2.8.6",

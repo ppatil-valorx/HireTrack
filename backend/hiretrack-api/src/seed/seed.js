@@ -1,4 +1,4 @@
-// Builds data/db.json and the demo resume PDFs. Content is the same on every run;
+// Builds the configured JSON database and demo resume PDFs. Content is the same on every run;
 // dates are calculated from "now", so open jobs and upcoming interviews stay current.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -101,7 +101,6 @@ export function seedDatabase({ now = new Date() } = {}) {
   };
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.rmSync(RESUMES_DIR, { recursive: true, force: true });
   fs.mkdirSync(RESUMES_DIR, { recursive: true });
 
   // ---------- users and profiles ----------
