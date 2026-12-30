@@ -33,7 +33,7 @@ import {
 } from '../../models/candidate-profile.models';
 import { CandidateProfileService } from '../../services/candidate-profile.service';
 import { getApiErrorMessage } from '../../../../../core/http/api-error.util';
-import { controls } from '@primeuix/themes/nora-compat/picklist';
+
 
 type PersonalDetailsForm = FormGroup<{
   email: FormControl<string>;
